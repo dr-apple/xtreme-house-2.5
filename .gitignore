@@ -1,0 +1,7 @@
+# Lokale Zugangsdaten (WLAN/MQTT) - niemals committen
+src/secrets.h
+# Build-Ausgaben
+.pio/
+.vscode/
+*.bin
+!docs/firmware/xh25.bin
