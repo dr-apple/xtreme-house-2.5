@@ -387,9 +387,6 @@ static void queued(AsyncWebServerRequest *req, bool ok) {
   else sendErr(req, 503, "busy");
 }
 
-static AsyncWebServerRequest *updOwner = nullptr;  // wem der laufende Upload gehört
-static bool updDone = false;
-
 static void setupWeb() {
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *req) {
     AUTH_OR_RETURN(req);
@@ -482,42 +479,11 @@ static void setupWeb() {
               String("{\"cur\":\"") + FW_VERSION + "\",\"latest\":\"" + updLatest + "\",\"avail\":" + (updAvail ? "true" : "false") +
                   ",\"st\":\"" + updState + "\",\"url\":\"" + updUrl + "\",\"err\":\"" + updErr + "\"}");
   });
-  server.on(
-      "/api/update", HTTP_POST,
-      [](AsyncWebServerRequest *req) {
-        AUTH_OR_RETURN(req);
-        if (updOwner != req) return sendErr(req, 503, "busy");
-        updOwner = nullptr;
-        if (!updDone) return sendErr(req, 500, "image");
-        sendOk(req);
-        scheduleRestart();
-      },
-      [](AsyncWebServerRequest *req, String, size_t index, uint8_t *data, size_t len, bool final) {
-        if (!xhAuthOk(req, auth)) return;
-        if (!index) {
-          // Nicht während der Update-Prüfung (Speicher), eines anderen Uploads oder kurz vor dem Neustart
-          if (updOwner || restartPending || updState == "checking") return;
-          updOwner = req;
-          updDone = false;
-          // Einen abgebrochenen Upload verwerfen. Sonst hängt die Bibliothek den neuen an den alten an, meldet Erfolg,
-          // und das Gerät startet danach nicht mehr
-          if (Update.isRunning()) Update.end();
-          req->onDisconnect([req]() {
-            if (updOwner != req) return;
-            updOwner = nullptr;
-            if (Update.isRunning()) Update.end();
-          });
-          Update.runAsync(true);  // ohne yield() aus dem Upload-Callback
-          if (Update.begin((ESP.getFreeSketchSpace() - 0x1000) & 0xFFFFF000) && req->hasParam("md5"))
-            Update.setMD5(req->getParam("md5")->value().c_str());
-        }
-        if (updOwner != req || !Update.isRunning()) return;
-        if (Update.hasError() || Update.write(data, len) != len) {
-          Update.end();
-          return;
-        }
-        if (final) updDone = Update.end(true);
-      });
+  xhUpdateRoute(server, [](AsyncWebServerRequest *req, bool antworten) {
+    const bool ok = xhAuthOk(req, auth);
+    if (!ok && antworten) xhAuthChallenge(req);
+    return ok;
+  }, scheduleRestart);
   server.onNotFound([](AsyncWebServerRequest *req) { req->send(404, "text/plain", "Not found"); });
   server.begin();
 }

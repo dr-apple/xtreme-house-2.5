@@ -39,6 +39,7 @@
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
+#include <web_update.h>
 #include <device_ip.h>
 #include <device_button.h>
 
@@ -1494,7 +1495,7 @@ void loop() {
     evCnt = 0;  // ohne Verbindung verfallen Tastendrücke, sonst kämen sie viel zu spät an
   }
   // Die Prüfung blockiert loop() einige Sekunden: nicht während einer Fahrt, eines Impulses oder kurz nach einem Druck
-  if (!cover.moving() && !cover.calibrating() && !timedUntil[0] && !timedUntil[1] && now - lastInputAt > 10000 && !Update.isRunning()) updateTick();
+  if (!cover.moving() && !cover.calibrating() && !timedUntil[0] && !timedUntil[1] && now - lastInputAt > 10000) updateTick();
   if (restartPending && (int32_t)(millis() - restartAt) >= 0) {
     if (coverMode()) cover.stop(millis());  // laufende Fahrt beenden, die erreichte Position bleibt erhalten
     logDirty = true;
