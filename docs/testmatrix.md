@@ -2,7 +2,7 @@
 
 157 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 7 Fälle sind auch mit echten Tasten geprüft, 46 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 9 Fälle sind auch mit echten Tasten geprüft, 44 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -182,8 +182,8 @@
 | F04 | Eingang 1 lang | Dimmt bis zum Loslassen | OK | OK |
 | F05 | Eingang 1 + 2 Kombi | Relaismodul K8 schaltet um, sonst nichts | OK | verriegelt |
 | F06 | Eingang 2 einzel | Eigener Rollladen fährt, dann Stopp | OK | OK |
-| F07 | Eingang 2 doppel | Eigener Rollladen auf 50 % | OK | offen |
-| F08 | Eingang 2 dreifach | Eigener Rollladen von 50 auf 40 % | OK | offen |
+| F07 | Eingang 2 doppel | Eigener Rollladen auf 50 % | OK | OK |
+| F08 | Eingang 2 dreifach | Eigener Rollladen von 50 auf 40 % | OK | OK |
 | F09 | Eingang 2 lang | Eigener Rollladen fährt zu bis zum Loslassen | OK | OK |
 | F10 | Einzel bei unbekannter Position | Fährt | OK | offen |
 | F11 | Auf, Zu, Stopp und Position | Gerät und Anzeige stimmen | OK | – |
