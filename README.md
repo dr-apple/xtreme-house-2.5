@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.0: under test.** Relays, inputs, protection and calibration were checked on the device with a simulated motor and load. A run with a real blind motor is still pending.
+> **Status 0.1.0.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending.
 
 ## Features
 
@@ -26,13 +26,44 @@ Web interface, updates and backup come from [xtreme-house-core](https://github.c
 
 **Warning: the serial header of the Shelly 2.5 carries mains voltage while the device is powered from mains. Always disconnect it completely before flashing.**
 
-With a 3.3 V USB serial adapter and GPIO0 pulled to GND:
+You need a 3.3 V USB serial adapter. The header has 1.27 mm spacing, counted from the hole next to the button:
+
+| Hole | Shelly | Adapter |
+|---|---|---|
+| 1 | GND | GND |
+| 2 | GPIO0 | GND, only while flashing |
+| 3 | RST | not connected |
+| 4 | 3.3 V | 3.3 V |
+| 5 | RXD | TX |
+| 6 | TXD | RX |
+
+Connect GPIO0 to GND before 3.3 V. The LED next to the button then lights up. Flash in the browser with the [web installer](https://dr-apple.github.io/xtreme-house-2.5/) (Chrome or Edge), or on the command line:
 
 ```bash
 esptool --chip esp8266 write_flash --flash_size 2MB --flash_mode dout 0x0 xh25.bin
 ```
 
-Saved settings are kept. Later updates run through the web interface.
+The chip may accept only one connection per power-up. If it stops answering, disconnect 3.3 V briefly and try again. Afterwards disconnect GPIO0 from GND and power it up again.
+
+Saved settings are kept. Later updates run through the web interface, or through Home Assistant with the [xtreme house](https://github.com/dr-apple/xtreme-house-integration) integration from 0.1.43.
+
+## Web interface
+
+Control, here as a blind with calibration:
+
+![Control](docs/images/web-steuerung.jpg)
+
+Inputs with test buttons:
+
+![Inputs](docs/images/web-eingaenge.jpg)
+
+Status and consumption:
+
+![Status](docs/images/web-status.jpg)
+
+*Settings → Configuration*:
+
+![Configuration](docs/images/web-konfiguration.jpg)
 
 ## First start
 

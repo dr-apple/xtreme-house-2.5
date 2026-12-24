@@ -7,7 +7,7 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.0: in Erprobung.** Relais, Eingänge, Schutz und Einmessung sind am Gerät geprüft, Motor und Last dabei simuliert. Eine Messung mit echtem Rollladenmotor steht noch aus.
+> **Stand 0.1.0.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus.
 
 ## Funktionen
 
@@ -26,13 +26,44 @@ Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://git
 
 **Achtung: Die serielle Leiste des Shelly 2.5 führt Netzspannung, sobald das Gerät am Netz hängt. Zum Flashen immer vollständig vom Netz trennen.**
 
-Mit einem seriellen USB-Adapter (3,3 V) und GPIO0 auf GND:
+Nötig ist ein serieller USB-Adapter mit 3,3 V. Die Buchse hat 1,27 mm Raster, gezählt ab dem Loch neben dem Taster:
+
+| Loch | Shelly | Adapter |
+|---|---|---|
+| 1 | GND | GND |
+| 2 | GPIO0 | GND, nur zum Flashen |
+| 3 | RST | bleibt frei |
+| 4 | 3,3 V | 3,3 V |
+| 5 | RXD | TX |
+| 6 | TXD | RX |
+
+GPIO0 vor den 3,3 V mit GND verbinden. Die LED am Taster leuchtet dann. Flashen im Browser mit dem [Webinstaller](https://dr-apple.github.io/xtreme-house-2.5/) (Chrome oder Edge) oder auf der Kommandozeile:
 
 ```bash
 esptool --chip esp8266 write_flash --flash_size 2MB --flash_mode dout 0x0 xh25.bin
 ```
 
-Die gespeicherten Einstellungen bleiben dabei erhalten. Spätere Updates laufen über die Weboberfläche.
+Der Chip nimmt pro Einschalten unter Umständen nur eine Verbindung an. Antwortet er nicht mehr, 3,3 V kurz trennen und neu versuchen. Danach GPIO0 von GND lösen und neu einschalten.
+
+Die gespeicherten Einstellungen bleiben erhalten. Spätere Updates laufen über die Weboberfläche oder in Home Assistant mit der Integration [xtreme house](https://github.com/dr-apple/xtreme-house-integration) ab 0.1.43.
+
+## Weboberfläche
+
+Steuerung, hier als Rollladen mit Einmessung:
+
+![Steuerung](docs/images/web-steuerung.jpg)
+
+Eingänge mit Testknöpfen:
+
+![Eingänge](docs/images/web-eingaenge.jpg)
+
+Status und Verbrauch:
+
+![Status](docs/images/web-status.jpg)
+
+*Einstellungen → Konfiguration*:
+
+![Konfiguration](docs/images/web-konfiguration.jpg)
 
 ## Erste Inbetriebnahme
 
