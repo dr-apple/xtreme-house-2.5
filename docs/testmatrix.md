@@ -1,0 +1,216 @@
+# Testmatrix xtreme house 2.5
+
+156 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
+
+**Stand 24.12.2026:** Alle 146 simulierbaren Fälle bestanden. 60 davon folgen noch mit echten Tasten, dazu 10 Fälle, die sich nur am Gerät prüfen lassen.
+
+- Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12
+- Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
+- Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
+- Der Fehler unten wurde mit 0.1.1 behoben. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
+
+| Geste | Erkennung |
+|---|---|
+| doppel, dreifach | Pause zwischen den Klicks unter 0,4 s |
+| lang | ab 0,8 s, einstellbar |
+| kombi | beide Taster innerhalb von 0,3 s |
+
+## A. Betrieb mit 2 Relais
+
+| Nr | Test | Erwartet | Simuliert |
+|---|---|---|---|
+| A01 | Betriebsart „2 Relais“ aus Home Assistant | Umgestellt, beide Relais aus | OK |
+| A02 | Relais 1 ein und aus | Schaltet, Rückmeldung kommt | OK |
+| A03 | Relais 2 ein und aus | Schaltet, Rückmeldung kommt | OK |
+| A04 | Beide Relais ein | Beide an | OK |
+| A05 | Relais 1 aus, Relais 2 läuft | Nur Relais 1 geht aus | OK |
+| A06 | Beide über die Weboberfläche | Schalten ein und aus | OK |
+| A07 | Ungültige Aufrufe über das Web | Abgelehnt, nichts schaltet | OK |
+| A08 | Ungültige MQTT-Befehle | Nichts schaltet | OK |
+| A09 | 20 Befehle in 2 s | Endzustand und Meldung stimmen | OK |
+| A10 | Gewerk Summer, 1,5 s | Fällt nach der Zeit ab | OK |
+| A11 | Zeitschalter, 3 s | Fällt nach der Zeit ab | OK |
+| A12 | Summer vorzeitig aus | Sofort aus | OK |
+| A13 | Zeitschalter erneut ein | Zeit beginnt neu | OK |
+| A14 | Laufzeit aus Home Assistant geändert | Neue Zeit gilt | OK |
+| A15 | Laufzeit zu klein (5 ms) | Wird auf 100 ms begrenzt | OK |
+| A16 | 14 Gewerke nacheinander | Je genau eine passende Entität, alle schalten | OK |
+| A17 | Kanal auf „Aus“ | Lässt sich nicht schalten | OK |
+| A18 | Einschaltverhalten Aus, Neustart | Beide aus | OK |
+| A19 | Einschaltverhalten Ein, Neustart | Beide an | OK |
+| A20 | Letzter Zustand, Neustart | Wie vorher | OK |
+
+## B. Rollladen
+
+| Nr | Test | Erwartet | Simuliert |
+|---|---|---|---|
+| B01 | Auf Rollladen umstellen, Relais 1 läuft | Relais aus, Position unbekannt | OK |
+| B02 | Ganz auf | Nur Relais 1, endet nach der Laufzeit | OK |
+| B03 | Meldung nach Auf | 100 %, offen | OK |
+| B04 | Ganz zu | Nur Relais 2, 0 %, geschlossen | OK |
+| B05 | Stopp auf halber Strecke | Steht bei etwa 50 % | OK |
+| B06 | Positionen 30, 70, 30 % | Richtige Richtung, Position stimmt | OK |
+| B07 | Richtungswechsel während der Fahrt | Pause 0,5 s, nie beide Relais | OK |
+| B08 | Zu, obwohl schon zu | Kein Relais zieht an | OK |
+| B09 | Stopp in der Umkehrpause | Bleibt stehen | OK |
+| B10 | 24 Richtungswechsel in 1,7 s | Nie beide Relais, danach aus | OK |
+| B11 | Position 150, abc, -5, leer | 150 gilt als 100, der Rest wird ignoriert | OK |
+| B12 | Relais direkt schalten | Abgelehnt | OK |
+| B13 | Bedienung über die Weboberfläche | Auf, Stopp, Position, Zu gehen | OK |
+| B14 | Position während der Fahrt | Kommt jede Sekunde, steigt gleichmäßig | OK |
+| B15 | Richtung tauschen | Relais, Laufzeiten und Position getauscht | OK |
+| B16 | Richtung zurücktauschen | Wieder wie vorher | OK |
+| B17 | Laufzeiten aus Home Assistant | Übernommen, mindestens 1 s | OK |
+| B18 | Betriebsart während der Fahrt gewechselt | Relais aus | OK |
+| B19 | 50 % bei unbekannter Position | Fährt erst ganz zu, dann auf 50 % | OK |
+| B20 | Neustart im Stand | Position bleibt | OK |
+| B21 | Neustart während der Fahrt | Relais aus, erreichte Position bleibt | OK |
+| B22 | Laufzeit während der Fahrt geändert | Fahrt stoppt | OK |
+
+## C. Eingänge
+
+| Nr | Test | Erwartet | Simuliert | Echte Taste |
+|---|---|---|---|---|
+| C01 | 2 Relais, Schalter 1 | Jede Änderung schaltet Relais 1 um | OK | offen |
+| C02 | 2 Relais, Schalter 2 | Jede Änderung schaltet Relais 2 um | OK | offen |
+| C03 | 2 Relais, beide Schalter | Schalten unabhängig | OK | offen |
+| C04 | 2 Relais, Schalter und Home Assistant gemischt | Wie eine Wechselschaltung | OK | offen |
+| C05 | 2 Relais, Taster 1 | Schaltet beim Drücken um | OK | offen |
+| C06 | 2 Relais, Taster 2 | Schaltet beim Drücken um | OK | offen |
+| C07 | 2 Relais, Taster 1,5 s halten | Schaltet einmal, sofort | OK | offen |
+| C08 | 2 Relais, Taster 3-mal schnell | Schaltet 3-mal | OK | – |
+| C09 | Taster mehrfach 1, einzel | Relais 1 schaltet um | OK | offen |
+| C10 | Taster mehrfach 1, doppel | Nur an Home Assistant | OK | offen |
+| C11 | Taster mehrfach 1, dreifach | Nur an Home Assistant | OK | offen |
+| C12 | Taster mehrfach 1, lang | Nur an Home Assistant | OK | offen |
+| C13 | Taster mehrfach 2, einzel | Relais 2 schaltet um | OK | offen |
+| C14 | Taster mehrfach 2, doppel | Nur an Home Assistant | OK | offen |
+| C15 | Taster mehrfach 2, dreifach | Nur an Home Assistant | OK | offen |
+| C16 | Taster mehrfach 2, lang | Nur an Home Assistant | OK | offen |
+| C17 | 2 Relais, beide Taster zusammen | Kombi an Home Assistant, nichts schaltet | OK | offen |
+| C18 | Impuls 20 ms | Wird ignoriert | OK | – |
+| C19 | Kurzer Druck 60 ms | Wird erkannt | OK | offen |
+| C20 | 5 schnelle Klicks | Zählt als dreifach | OK | offen |
+| C21 | Eingangsart „Aus“ | Nichts passiert | OK | offen |
+| C22 | Rollladen, Schalter 1 | Fährt auf, solange er ein ist | OK | offen |
+| C23 | Rollladen, Schalter 2 | Fährt zu, solange er ein ist | OK | offen |
+| C24 | Rollladen, beide Schalter ein | Nie beide Relais | OK | offen |
+| C25 | Rollladen, Taster 1 zweimal | Fährt auf, dann Stopp | OK | offen |
+| C26 | Rollladen, Taster 2, dann Taster 1 | Fährt zu, dann Stopp | OK | offen |
+| C27 | Rollladen, Taster 1 einmal | Fährt ganz auf | OK | offen |
+| C28 | Rollladen, mehrfach 1, einzel zweimal | Fährt auf, dann Stopp | OK | offen |
+| C29 | Rollladen, mehrfach 2, einzel | Fährt ganz zu | OK | offen |
+| C30 | Rollladen, doppel an 1 und an 2 | 50 % | OK | offen |
+| C31 | Rollladen, dreifach bei 50 % und bei 30 % | Je 40 % | OK | offen |
+| C32 | Rollladen, gekoppelt | Keine Geste an Home Assistant | OK | offen |
+| C33 | Rollladen, lang 1 | Fährt auf bis zum Loslassen | OK | offen |
+| C34 | Rollladen, lang 2 | Fährt zu bis zum Loslassen | OK | offen |
+| C35 | Rollladen fährt, beide mehrfach-Taster zusammen | Stoppt und bleibt stehen | OK | offen |
+| C36 | 1 Taster, einzel zweimal | Fährt auf, dann Stopp | OK | offen |
+| C37 | 1 Taster, einzel bei 100 % | Fährt ganz zu | OK | offen |
+| C38 | 1 Taster an Eingang 2 | Verhält sich gleich | OK | offen |
+| C39 | 1 Taster, doppel, dann dreifach | 50 %, dann 40 % | OK | offen |
+| C40 | 1 Taster, lang | Fährt bis zum Loslassen | OK | offen |
+| C41 | Rollladen 2 Taster einstellen | Eingang 2 gehört zum Paar | OK | – |
+| C42 | 2 Taster: Auf, dann Zu | Fährt auf, dann Stopp | OK | offen |
+| C43 | 2 Taster: Zu | Fährt ganz zu | OK | offen |
+| C44 | 2 Taster: doppel auf, lang zu | 50 %, dann zu bis zum Loslassen | OK | offen |
+| C45 | Rollladen steht, beide Taster zusammen | Nichts fährt | OK | offen |
+| C46 | Nicht gekoppelt, alle 8 Gesten | Alle an Home Assistant, kein Relais | OK | offen |
+| C47 | Nicht gekoppelt, Kombi | Eine Kombi-Meldung | OK | offen |
+| C48 | Nicht gekoppelt, Schalter | Meldet ein und aus | OK | offen |
+| C49 | Nicht gekoppelt, Taster | Meldet einzel | OK | offen |
+| C50 | Haltezeit 300 ms | Druck von 0,4 s zählt als lang | OK | offen |
+| C51 | Haltezeit 2 s | Druck von 1,5 s zählt als einzel | OK | offen |
+| C52 | Lang erst beim Loslassen | Meldung kommt beim Loslassen | OK | offen |
+| C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
+| C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | offen |
+
+## D. Messung, Schutz und Einmessung (simulierte Last, simulierter Motor)
+
+| Nr | Test | Erwartet | Simuliert |
+|---|---|---|---|
+| D01 | Leistung je Kanal | Stimmt im Gerät und in Home Assistant | OK |
+| D02 | Energiezähler | Zählt richtig (Abweichung 4 %) | OK |
+| D03 | Überlast 2100 W | Beide aus nach 0,5 s, Meldung | OK |
+| D04 | Neuer Befehl nach Überlast | Schaltet wieder | OK |
+| D05 | Eigene Grenze 300 W | Löst dort aus | OK |
+| D06 | 85 °C | Aus und gesperrt, auch für Taster | OK |
+| D07 | Abkühlen | Bei 75 °C noch gesperrt, bei 65 °C frei | OK |
+| D08 | Messchip antwortet nicht | Meldung, Schalten geht weiter | OK |
+| D09 | Einmessen ohne Messchip | Abgelehnt | OK |
+| D10 | Messchip wieder da | Erholt sich selbst | OK |
+| D11 | Einmessung | 12,0 s auf und 11,1 s zu gemessen (Soll 12 und 11) | OK |
+| D12 | Taste während der Einmessung | Bricht ab, alte Zeiten bleiben | OK |
+| D13 | Abbrechen aus Home Assistant | Bricht ab | OK |
+| D14 | Ganz auf mit Motor | Bis zum Endschalter, 100 % | OK |
+| D15 | 40 % anfahren | Motor steht bei 40,8 % | OK |
+| D16 | Motor bleibt unterwegs stehen | Fahrt endet mit Meldung | OK |
+| D17 | Überlast während der Fahrt | Aus | OK |
+| D18 | Einmessen ohne Motor | Fehlermeldung, Relais aus | OK |
+| D19 | Energiezähler nach Neustart | Bleibt erhalten | OK |
+
+## E. System
+
+| Nr | Test | Erwartet | Simuliert |
+|---|---|---|---|
+| E01 | Doppelklick während der Update-Prüfung | Kommt an, bis 4 s später | OK |
+| E02 | MQTT-Befehl während der Update-Prüfung | Wird ausgeführt, bis 4 s später | OK |
+| E03 | Passwort zu kurz, ohne, falsch, richtig | Nur das richtige öffnet, alles andere gesperrt | OK |
+| E04 | Sicherung erstellen | Zugangsdaten nur verschlüsselt enthalten | OK |
+| E05 | Sicherung einspielen | Stellt alles wieder her | OK |
+| E06 | Verschlüsselte Sicherung | Falsches Passwort abgelehnt, richtiges geht | OK |
+| E07 | Kaputte Eingaben | Abgelehnt, Einstellungen bleiben | OK |
+| E08 | Zu große und zu kleine Werte | Werden begrenzt | OK |
+| E09 | Name mit Umlauten und Sonderzeichen | Sauber gespeichert | OK |
+| E10 | 3 Browser gleichzeitig, 8 Gesten | Alle Gesten richtig erkannt | OK |
+| E11 | Ohne MQTT-Broker, 8 Klicks | Schalten im Gerät | OK |
+| E12 | Broker wieder da | Meldet sich neu, keine alten Tastendrücke | OK |
+| E13 | Werkseinstellung, dann Sicherung | Alles gelöscht, danach alles wieder da | OK |
+| E14 | Upload mit falscher Prüfsumme oder falscher Datei | Abgelehnt, Gerät läuft weiter | OK |
+| E15 | Abgebrochener und gleichzeitiger Upload | Kein Neustart, der zweite wird abgelehnt | OK |
+| E16 | 24 abgebrochene Uploads | Kein Speicherverlust | OK |
+| E17 | Vollständiger Upload | Startet, Einstellungen bleiben | OK |
+
+## F. Home Assistant und Integration
+
+| Nr | Test | Erwartet | Simuliert | Echte Taste |
+|---|---|---|---|---|
+| F01 | Eingang 1 einzel | Relaismodul K7 schaltet um | OK | offen |
+| F02 | Eingang 1 doppel | Testlampe 1 auf 100 %, dann aus | OK | offen |
+| F03 | Eingang 1 dreifach | Testlampe 1 auf 90 % | OK | offen |
+| F04 | Eingang 1 lang | Dimmt bis zum Loslassen | OK | offen |
+| F05 | Eingang 1 + 2 Kombi | Relaismodul K8 schaltet um, sonst nichts | OK | offen |
+| F06 | Eingang 2 einzel | Eigener Rollladen fährt, dann Stopp | OK | offen |
+| F07 | Eingang 2 doppel | Eigener Rollladen auf 50 % | OK | offen |
+| F08 | Eingang 2 dreifach | Eigener Rollladen von 50 auf 40 % | OK | offen |
+| F09 | Eingang 2 lang | Eigener Rollladen fährt zu bis zum Loslassen | OK | offen |
+| F10 | Einzel bei unbekannter Position | Fährt | OK | offen |
+| F11 | Auf, Zu, Stopp und Position | Gerät und Anzeige stimmen | OK | – |
+| F12 | Betriebsart umstellen und Relais schalten | Gerät und Anzeige stimmen | OK | – |
+| F13 | Firmware-Update 0.1.0 auf 0.1.1 | Installiert in 51 s mit Fortschritt, Einstellungen bleiben | OK | – |
+| F14 | Neustart-Knopf | Startet neu | OK | – |
+
+## G. Nur am Gerät prüfbar
+
+| Nr | Test | Erwartet | Ergebnis |
+|---|---|---|---|
+| G01 | Taster am Gerät, 2 Relais | Relais 1 schaltet um | offen |
+| G02 | Taster am Gerät, Rollladen | Fährt, der nächste Druck stoppt | offen |
+| G03 | Taster am Gerät während der Einmessung | Bricht ab | offen |
+| G04 | Status-LED ohne WLAN und ohne MQTT | Blinkt schnell bzw. langsam | offen |
+| G05 | Strom weg im Stand | Position und Relaiszustand bleiben | offen |
+| G06 | Strom weg während der Fahrt | Relais aus, Position danach unbekannt | offen |
+| G07 | 5-mal kurz Strom aus und ein | WLAN-Daten gelöscht, Setup-Netz erscheint | offen |
+| G08 | WLAN fällt aus | Tasten schalten weiter, danach neu verbunden | offen |
+| G09 | Echte Last an beiden Kanälen | Leistung und Energie stimmen | offen |
+| G10 | Echter Rollladenmotor | Einmessung, Positionen und Endlagen stimmen | offen |
+
+## Gefundene Fehler
+
+| Fehler | Test | Ursache | Stand |
+|---|---|---|---|
+| Beide Taster während der Fahrt gedrückt: Rollladen stoppt und fährt danach wieder los | C35 | Der erste Druck stoppte, der zweite galt als neuer Fahrbefehl | Behoben in 0.1.1 |
+| Integration fragt bei den Ausgängen nach einer Taster-Zuordnung, bei den Eingängen gäbe es eine zweite Firmware-Anzeige | Einrichtung | Das Gerät meldet sich als zwei Teile, die Integration trennte sie nicht | Behoben in Integration 0.1.44 |
+
+Einmal kam eine Kombi über Home Assistant erst nach 13 s an (F05). Bei 8 Wiederholungen reagierte sie sofort, die Ursache ist nicht geklärt.
