@@ -2,7 +2,7 @@
 
 157 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 60 der Fälle folgen noch mit echten Tasten, dazu 10 Fälle, die sich nur am Gerät prüfen lassen.
+**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 5 Fälle sind auch mit echten Tasten geprüft, 55 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -176,12 +176,12 @@
 
 | Nr | Test | Erwartet | Simuliert | Echte Taste |
 |---|---|---|---|---|
-| F01 | Eingang 1 einzel | Relaismodul K7 schaltet um | OK | offen |
-| F02 | Eingang 1 doppel | Testlampe 1 auf 100 %, dann aus | OK | offen |
-| F03 | Eingang 1 dreifach | Testlampe 1 auf 90 % | OK | offen |
-| F04 | Eingang 1 lang | Dimmt bis zum Loslassen | OK | offen |
+| F01 | Eingang 1 einzel | Relaismodul K7 schaltet um | OK | OK |
+| F02 | Eingang 1 doppel | Testlampe 1 auf 100 %, dann aus | OK | OK |
+| F03 | Eingang 1 dreifach | Testlampe 1 auf 90 % | OK | OK |
+| F04 | Eingang 1 lang | Dimmt bis zum Loslassen | OK | OK |
 | F05 | Eingang 1 + 2 Kombi | Relaismodul K8 schaltet um, sonst nichts | OK | offen |
-| F06 | Eingang 2 einzel | Eigener Rollladen fährt, dann Stopp | OK | offen |
+| F06 | Eingang 2 einzel | Eigener Rollladen fährt, dann Stopp | OK | OK |
 | F07 | Eingang 2 doppel | Eigener Rollladen auf 50 % | OK | offen |
 | F08 | Eingang 2 dreifach | Eigener Rollladen von 50 auf 40 % | OK | offen |
 | F09 | Eingang 2 lang | Eigener Rollladen fährt zu bis zum Loslassen | OK | offen |
