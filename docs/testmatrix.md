@@ -2,7 +2,7 @@
 
 157 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 12 Fälle sind auch mit echten Tasten geprüft, 41 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 16 Fälle sind auch mit echten Tasten geprüft, 37 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -71,10 +71,10 @@
 
 | Nr | Test | Erwartet | Simuliert | Echte Taste |
 |---|---|---|---|---|
-| C01 | 2 Relais, Schalter 1 | Jede Änderung schaltet Relais 1 um | OK | offen |
-| C02 | 2 Relais, Schalter 2 | Jede Änderung schaltet Relais 2 um | OK | offen |
-| C03 | 2 Relais, beide Schalter | Schalten unabhängig | OK | offen |
-| C04 | 2 Relais, Schalter und Home Assistant gemischt | Wie eine Wechselschaltung | OK | offen |
+| C01 | 2 Relais, Schalter 1 | Jede Änderung schaltet Relais 1 um | OK | OK |
+| C02 | 2 Relais, Schalter 2 | Jede Änderung schaltet Relais 2 um | OK | OK |
+| C03 | 2 Relais, beide Schalter | Schalten unabhängig | OK | OK |
+| C04 | 2 Relais, Schalter und Home Assistant gemischt | Wie eine Wechselschaltung | OK | OK |
 | C05 | 2 Relais, Taster 1 | Schaltet beim Drücken um | OK | OK |
 | C06 | 2 Relais, Taster 2 | Schaltet beim Drücken um | OK | OK |
 | C07 | 2 Relais, Taster 1,5 s halten | Schaltet einmal, sofort | OK | OK |
