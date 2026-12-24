@@ -21,7 +21,7 @@ de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",a
  setupHinweis:"Kein WLAN verbunden. Das Gerät ist im offenen Setup-Netz „XH25-Setup“ erreichbar (ohne Passwort).",
  version:"Version",ip:"IP-Adresse",wlanStatus:"WLAN",mqttStatus:"MQTT",verbunden:"Verbunden",getrennt:"Getrennt",betrieb:"Betriebszeit",speicher:"Freier Speicher",neustartGrund:"Letzter Neustart",signal:"Signal",setupNetz:"Setup-Netz",ja:"Ja",nein:"Nein",
  unbekannt:"unbekannt",fahrtAuf:"fährt auf",fahrtZu:"fährt zu",
- leistung:"Leistung",strom:"Strom",heute:"Heute",gesamt:"Gesamt",spannung:"Spannung",temperatur:"Temperatur",meldung:"Meldung",verbrauch:"Verbrauch",alles:"Alles in Ordnung",
+ leistung:"Leistung",strom:"Stromstärke",heute:"Heute",woche:"Woche",monat:"Monat",jahr:"Jahr",gesamt:"Gesamt",spannung:"Spannung",temperatur:"Temperatur",meldung:"Meldung",verbrauch:"Verbrauch",alles:"Alles in Ordnung",
  einmessen:"Rollladen einmessen",einmHint:"Fährt ganz zu, dann ganz auf und wieder ganz zu. Die Endlagen erkennt das Gerät daran, dass der Motor abschaltet. Jeder Tastendruck bricht ab.",einmWarn:"Der Rollladen fährt jetzt mehrmals ganz auf und zu. Ist der Weg frei?",einmStart:"Einmessen starten",einmStop:"Abbrechen",
  eingemessen:"Eingemessen",nichtEingemessen:"Noch nicht eingemessen",hoch:"hoch",runter:"runter",
  cal:["","1/3 fährt nach unten","2/3 misst nach oben","3/3 misst nach unten","Fertig","Abgebrochen","Messchip antwortet nicht","Kein Motor erkannt","Kein Endanschlag erkannt","Schutz ist aktiv"],
@@ -44,7 +44,7 @@ en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Of
  setupHinweis:"No Wi-Fi connected. The device is reachable in the open setup network “XH25-Setup” (no password).",
  version:"Version",ip:"IP address",wlanStatus:"Wi-Fi",mqttStatus:"MQTT",verbunden:"Connected",getrennt:"Disconnected",betrieb:"Uptime",speicher:"Free memory",neustartGrund:"Last restart",signal:"Signal",setupNetz:"Setup network",ja:"Yes",nein:"No",
  unbekannt:"unknown",fahrtAuf:"opening",fahrtZu:"closing",
- leistung:"Power",strom:"Current",heute:"Today",gesamt:"Total",spannung:"Voltage",temperatur:"Temperature",meldung:"Message",verbrauch:"Consumption",alles:"Everything is fine",
+ leistung:"Power",strom:"Current",heute:"Today",woche:"Week",monat:"Month",jahr:"Year",gesamt:"Total",spannung:"Voltage",temperatur:"Temperature",meldung:"Message",verbrauch:"Consumption",alles:"Everything is fine",
  einmessen:"Calibrate blind",einmHint:"Closes fully, opens fully and closes again. The device detects the end positions when the motor switches off. Any button press cancels.",einmWarn:"The blind will now open and close fully several times. Is the way clear?",einmStart:"Start calibration",einmStop:"Cancel",
  eingemessen:"Calibrated",nichtEingemessen:"Not calibrated yet",hoch:"up",runter:"down",
  cal:["","1/3 closing","2/3 measuring up","3/3 measuring down","Done","Cancelled","Metering chip does not respond","No motor detected","No end stop detected","Protection is active"],
@@ -83,8 +83,13 @@ function brand(){api("GET","/api/config").then(function(c){setBrand(c.name);}).c
 // ---------- Steuerung
 var AR={open:'<path d="M12 19V5M5 12l7-7 7 7"/>',close:'<path d="M12 5v14M5 12l7 7 7-7"/>'};
 function arrow(k){return '<svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+AR[k]+'</svg>';}
-function meterKv(p,a,d,e,ok){
-  return '<div class="kv" style="margin-top:10px">'+kv("leistung",ok?num(p,1)+" W":"–")+kv("strom",ok?num(a,2)+" A":"–")+kv("heute",num(d,3)+" kWh")+kv("gesamt",num(e,3)+" kWh")+'</div>';
+function energyKv(c){
+  var h="",K=[["d","heute"],["w","woche"],["m","monat"],["y","jahr"],["e","gesamt"]];
+  K.forEach(function(k){var v=0;c.forEach(function(x){v+=x[k[0]];});h+=kv(k[1],num(v,3)+" kWh");});
+  return h;
+}
+function meterKv(p,a,c,ok){
+  return '<div class="kv" style="margin-top:10px">'+kv("leistung",ok?num(p,1)+" W":"–")+kv("strom",ok?num(a,2)+" A":"–")+energyKv(c)+'</div>';
 }
 function renderRelais(){
   $("view").innerHTML='<h1>'+t("relais")+'</h1><div id="rbody"></div>';
@@ -102,11 +107,11 @@ function renderRelais(){
           '<div class="bar-pos"><i style="width:'+(pos===null?0:pos)+'%"></i></div>'+
           '<div class="btns"><button class="btn" data-act="cover" data-a="open">'+arrow("open")+t("auf")+'</button><button class="btn sec" data-act="cover" data-a="stop">'+t("stopp")+'</button><button class="btn" data-act="cover" data-a="close">'+arrow("close")+t("zu")+'</button></div>'+
           '<div class="ch"><div class="ctl"><input type="range" id="cpos" min="0" max="100" step="5" value="'+(pos===null?0:pos)+'" aria-label="Position"><div class="pct">'+(pos===null?"–":pos+" %")+'</div></div></div>'+
-          meterKv(s.ch[0].p+s.ch[1].p,Math.max(s.ch[0].a,s.ch[1].a),s.ch[0].d+s.ch[1].d,s.ch[0].e+s.ch[1].e,m.ok)+'</div>';
+          meterKv(s.ch[0].p+s.ch[1].p,Math.max(s.ch[0].a,s.ch[1].a),s.ch,m.ok)+'</div>';
       }else if(c.sw){
         cards+='<div class="card"><div class="row">'+head+
           '<button class="switch" role="switch" aria-checked="'+(c.on?"true":"false")+'" data-act="relay" data-ch="'+n+'" data-v="'+(c.on?0:1)+'" aria-label="'+esc(c.n)+'"></button></div>'+
-          '<div class="state" style="margin-top:10px">'+(c.on?t("an"):t("aus"))+'</div>'+meterKv(c.p,c.a,c.d,c.e,m.ok)+'</div>';
+          '<div class="state" style="margin-top:10px">'+(c.on?t("an"):t("aus"))+'</div>'+meterKv(c.p,c.a,[c],m.ok)+'</div>';
       }
     });
     html+=cards?'<div class="grid">'+cards+'</div>':'<div class="empty">'+esc(t("keineKanaele"))+'</div>';
@@ -180,7 +185,7 @@ function renderStatus(){
       '<div class="section"><h2>'+t("verbrauch")+'</h2><div class="card kv">'+
       kv("meldung",'<span class="dot'+(m.msg==="ok"?' ok':'')+'"></span>'+esc(m.msg==="ok"?t("alles"):m.msg))+
       kv("spannung",m.ok?num(m.v,1)+" V":"–")+kv("leistung",m.ok?num(p,1)+" W":"–")+
-      kv("heute",num(s.ch[0].d+s.ch[1].d,3)+" kWh")+kv("gesamt",num(s.ch[0].e+s.ch[1].e,3)+" kWh")+
+      energyKv(s.ch)+
       kv("temperatur",m.t===undefined?"–":num(m.t,1)+" °C")+'</div></div>';
   });
 }

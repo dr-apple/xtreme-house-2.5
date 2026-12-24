@@ -1,6 +1,7 @@
 // Prüft die Ablauflogik am Rechner: c++ -std=c++17 -Wall -Wextra test/test_logic.cpp -o /tmp/t && /tmp/t
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <string>
 #include <vector>
 #include "../src/logic.h"
@@ -238,9 +239,38 @@ static void tasten() {
   { KeyRig r(true, true); r.k.enabled[0] = false; r.clicks(1, 2); r.put(1, 1500); r.put(0, 500); CHECK(joined() == ""); }
 }
 
+// Vergleich mit dem Kalender des Rechners, 2024 bis 2099
+static void zeitraeume() {
+  time_t t = 1704110400;  // 1.1.2024 12:00 UTC
+  struct tm a = *gmtime(&t);
+  while (true) {
+    t += 86400;
+    const struct tm b = *gmtime(&t);
+    if (b.tm_year >= 200) break;
+    const uint8_t want = 1 | (b.tm_wday == 1 ? 2 : 0) | (b.tm_mday == 1 ? 4 : 0) | (b.tm_yday == 0 ? 8 : 0);
+    CHECK(periodsOver(dayNumber(a.tm_year, a.tm_yday), dayNumber(b.tm_year, b.tm_yday)) == want);
+    a = b;
+  }
+  const auto day = [](int y, int m, int d) {
+    struct tm x = {};
+    x.tm_year = y - 1900; x.tm_mon = m - 1; x.tm_mday = d; x.tm_hour = 12;
+    const time_t u = timegm(&x);
+    x = *gmtime(&u);
+    return dayNumber(x.tm_year, x.tm_yday);
+  };
+  CHECK(periodsOver(day(2026, 12, 24), day(2026, 12, 24)) == 0);
+  CHECK(periodsOver(0, day(2026, 12, 24)) == 0);
+  CHECK(periodsOver(day(2026, 12, 24), 0) == 0);
+  CHECK(periodsOver(day(2026, 12, 24), day(2026, 12, 23)) == 0);  // Uhr springt zurück
+  CHECK(periodsOver(day(2026, 12, 24), day(2026, 12, 27)) == 1);  // 3 Tage ohne Strom, gleiche Woche
+  CHECK(periodsOver(day(2026, 12, 24), day(2026, 12, 30)) == 3);
+  CHECK(periodsOver(day(2026, 12, 31), day(2027, 1, 1)) == 13);   // Freitag: die Woche läuft über Neujahr weiter
+  CHECK(periodsOver(day(2026, 1, 15), day(2027, 1, 15)) == 15);   // genau ein Jahr später
+}
+
 int main() {
   einmessen(); einmessen_fehler(); fahren(); unbekannte_position(); ohne_messung(); nachlauf_und_grenze(); klemmt();
-  richtung_getauscht(); zeitueberlauf(); zufall(); tasten();
+  richtung_getauscht(); zeitueberlauf(); zufall(); tasten(); zeitraeume();
   printf("%d Prüfungen, %d Fehler\n", checks, fails);
   return fails ? 1 : 0;
 }

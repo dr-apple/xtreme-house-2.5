@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.2"
+#define FW_VERSION "0.1.3"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -178,6 +178,9 @@ static void sanitize(Settings &s) {
     if (o.gewerk >= NUM_GEW) o.gewerk = G_FREI;
     o.lz = clampU(o.lz, LZ_MIN_MS, LZ_MAX_MS);
   }
+  // Ohne eigenen Namen heißt der Kanal nach der Betriebsart
+  if (s.out[0].type == TYPE_ROLLLADEN && !strcmp(s.out[0].name, "Relais 1")) strcpy(s.out[0].name, "Rollladen");
+  else if (s.out[0].type != TYPE_ROLLLADEN && !strcmp(s.out[0].name, "Rollladen")) strcpy(s.out[0].name, "Relais 1");
   for (uint8_t i = 0; i < NUM_IN; i++) {
     InCfg &n = s.in[i];
     n.name[24] = n.tname[24] = n.room[24] = 0;
@@ -331,8 +334,8 @@ struct Meter {
   float temp = NAN;
 };
 static Meter meter;
-static double eTotal[NUM_CH], eDay[NUM_CH];  // Wh
-static uint16_t eDayNo = 0;                  // Tag, zu dem eDay gehört
+static double eTotal[NUM_CH], ePer[NUM_PER][NUM_CH];  // Wh, ePer: heute, Woche, Monat, Jahr
+static uint16_t eDayNo = 0;                           // Tag, zu dem ePer gehört
 static float pubP[NUM_CH] = {-99, -99};
 static uint32_t measPubAt = 0;
 
@@ -382,7 +385,7 @@ static uint16_t today() {
   const time_t t = time(nullptr);
   if (t < 1700000000) return 0;  // Uhrzeit noch nicht bekannt
   const struct tm *l = localtime(&t);
-  return (uint16_t)((l->tm_year % 100) * 366 + l->tm_yday + 1);
+  return dayNumber(l->tm_year, l->tm_yday);
 }
 
 // Alle 500 ms: messen, Energie zählen, Überlast abschalten
@@ -429,7 +432,7 @@ static void measureTick() {
       if (!outOn[i] && meter.p[i] < 2) meter.p[i] = meter.a[i] = 0;
       const double wh = (double)meter.p[i] * dt / 3600000.0;
       eTotal[i] += wh;
-      eDay[i] += wh;
+      for (uint8_t k = 0; k < NUM_PER; k++) ePer[k][i] += wh;
       if (meter.p[i] > cfg.maxPower && outOn[i] && prot == PROT_OK) {
         allOff();
         prot = PROT_LOAD;
@@ -460,7 +463,9 @@ static void measureTick() {
     }
     const uint16_t d = today();
     if (d && d != eDayNo) {
-      if (eDayNo) eDay[0] = eDay[1] = 0;
+      const uint8_t over = periodsOver(eDayNo, d);
+      for (uint8_t k = 0; k < NUM_PER; k++)
+        if ((over >> k) & 1) ePer[k][0] = ePer[k][1] = 0;
       eDayNo = d;
       logDirty = true;
     }
@@ -475,26 +480,58 @@ struct Rec {
   uint32_t magic, seq;
   uint8_t pos, relays;
   uint16_t day;
+  float tot[NUM_CH], per[NUM_PER][NUM_CH];
+  uint32_t spare[2];
+  uint32_t check;
+};
+static_assert(sizeof(Rec) == 64, "Rec muss 64 Byte haben");
+static const uint32_t REC_MAGIC = 0x52454333;  // "REC3"
+// Format bis 0.1.2, wird beim ersten Start übernommen
+struct RecOld {
+  uint32_t magic, seq;
+  uint8_t pos, relays;
+  uint16_t day;
   float tot[NUM_CH], dayWh[NUM_CH];
   uint32_t check;
 };
-static_assert(sizeof(Rec) == 32, "Rec muss 32 Byte haben");
-static const uint32_t REC_MAGIC = 0x52454332;  // "REC2"
+static_assert(sizeof(RecOld) == 32, "RecOld muss 32 Byte haben");
+static const uint32_t REC_MAGIC_OLD = 0x52454332;  // "REC2"
 static const uint8_t POS_UNKNOWN = 255;
 static const uint32_t SECTOR = 4096;
 static const uint16_t PER_SECTOR = SECTOR / sizeof(Rec), SLOTS = 2 * PER_SECTOR;
 static uint32_t recSeq = 0;
 static uint16_t recNext = 0;
 static Rec recLast;
+static bool recMigrate = false;
 
 static uint32_t recAddr(uint16_t slot) { return FS_PHYS_ADDR + (uint32_t)slot * sizeof(Rec); }
-static uint32_t recCheck(const Rec &r) {
+template <typename T>
+static uint32_t recCheck(const T &r) {
   uint32_t h = 2166136261u;  // FNV-1a
   const uint8_t *b = (const uint8_t *)&r;
-  for (size_t k = 0; k < sizeof(Rec) - 4; k++) h = (h ^ b[k]) * 16777619u;
+  for (size_t k = 0; k < sizeof(T) - 4; k++) h = (h ^ b[k]) * 16777619u;
   return h;
 }
 static bool recRead(uint16_t slot, Rec &r) { return ESP.flashRead(recAddr(slot), (uint32_t *)&r, sizeof(r)); }
+
+static void loadOldLog() {
+  RecOld o;
+  for (uint16_t s = 0; s < 2 * SECTOR / sizeof(o); s++) {
+    if (!ESP.flashRead(FS_PHYS_ADDR + (uint32_t)s * sizeof(o), (uint32_t *)&o, sizeof(o)) || o.magic != REC_MAGIC_OLD ||
+        o.check != recCheck(o) || o.seq <= recSeq)
+      continue;
+    recSeq = o.seq;
+    recNext = s < SECTOR / sizeof(o) ? PER_SECTOR : 0;  // im anderen Sektor beginnen, der alte Stand bleibt solange erhalten
+    recLast.pos = o.pos;
+    recLast.relays = o.relays;
+    recLast.day = o.day;
+    for (uint8_t i = 0; i < NUM_CH; i++) {
+      recLast.tot[i] = o.tot[i];
+      for (uint8_t k = 0; k < NUM_PER; k++) recLast.per[k][i] = o.dayWh[i];  // der heutige Tag zählt überall mit
+    }
+  }
+  if (recSeq) logDirty = recMigrate = true;
+}
 
 static void loadLog() {
   memset(&recLast, 0, sizeof(recLast));
@@ -506,11 +543,12 @@ static void loadLog() {
     recNext = (s + 1) % SLOTS;
     recLast = r;
   }
+  if (!recSeq) loadOldLog();
   if (recLast.pos <= 100) cover.pos = recLast.pos;
   eDayNo = recLast.day;
   for (uint8_t i = 0; i < NUM_CH; i++) {
     eTotal[i] = recLast.tot[i];
-    eDay[i] = recLast.dayWh[i];
+    for (uint8_t k = 0; k < NUM_PER; k++) ePer[k][i] = recLast.per[k][i];
   }
 }
 
@@ -532,10 +570,11 @@ static void saveLog(bool force = false) {
   bool moved = false;
   for (uint8_t i = 0; i < NUM_CH; i++) {
     r.tot[i] = eTotal[i];
-    r.dayWh[i] = eDay[i];
+    for (uint8_t k = 0; k < NUM_PER; k++) r.per[k][i] = ePer[k][i];
     moved |= fabsf(r.tot[i] - recLast.tot[i]) >= 0.5f;
   }
-  if (r.pos == recLast.pos && r.relays == recLast.relays && r.day == recLast.day && !moved) return;
+  if (r.pos == recLast.pos && r.relays == recLast.relays && r.day == recLast.day && !moved && !recMigrate) return;
+  recMigrate = false;
   r.magic = REC_MAGIC;
   r.seq = ++recSeq;
   r.check = recCheck(r);
@@ -930,16 +969,20 @@ static void publishSettings() {
 
 static String num(float v, uint8_t digits, bool ok = true) { return ok && !isnan(v) ? String(v, digits) : String("null"); }
 
+static const char PER_KEY[NUM_PER + 1] = "dwmy";  // heute, Woche, Monat, Jahr
 static void publishMeas() {
   String s = "{\"v\":" + num(meter.v, 1, meter.ok) + ",\"t\":" + num(meter.temp, 1) + ",\"rssi\":" + String(WiFi.RSSI());
   for (uint8_t i = 0; i < NUM_CH; i++) {
     const String n(i + 1);
     s += ",\"p" + n + "\":" + num(meter.p[i], 1, meter.ok) + ",\"a" + n + "\":" + num(meter.a[i], 2, meter.ok) + ",\"e" + n +
-         "\":" + String(eTotal[i] / 1000, 3) + ",\"d" + n + "\":" + String(eDay[i] / 1000, 3);
+         "\":" + String(eTotal[i] / 1000, 3);
+    for (uint8_t k = 0; k < NUM_PER; k++) s += String(",\"") + PER_KEY[k] + n + "\":" + String(ePer[k][i] / 1000, 3);
     pubP[i] = meter.p[i];
   }
   s += ",\"ps\":" + num(meter.p[0] + meter.p[1], 1, meter.ok) + ",\"as\":" + num(max(meter.a[0], meter.a[1]), 2, meter.ok) +
-       ",\"es\":" + String((eTotal[0] + eTotal[1]) / 1000, 3) + ",\"ds\":" + String((eDay[0] + eDay[1]) / 1000, 3) + "}";
+       ",\"es\":" + String((eTotal[0] + eTotal[1]) / 1000, 3);
+  for (uint8_t k = 0; k < NUM_PER; k++) s += String(",\"") + PER_KEY[k] + "s\":" + String((ePer[k][0] + ePer[k][1]) / 1000, 3);
+  s += "}";
   pub(gBase + "/meas/state", s);
   measPubAt = millis();
 }
@@ -950,6 +993,7 @@ static String device(const String &ident, const String &name, const char *room, 
   String s = "\"device\":{\"identifiers\":[\"" + ident + "\"],\"name\":\"" + name + "\",\"model\":\"" + MODEL +
              "\",\"manufacturer\":\"xtreme house\"";
   if (sw) s += ",\"sw_version\":\"" FW_VERSION "\"";
+  else s += ",\"via_device\":\"" + gBase + "\"";  // steht in Home Assistant beim Hauptgerät unter „Verbundene Geräte“
   const String area = room && room[0] ? String(room) : String(cfg.groom);  // Raum des Kanals, sonst der des Geräts
   if (area.length()) s += ",\"suggested_area\":\"" + area + "\"";
   return s + "}";
@@ -997,9 +1041,12 @@ static void discMeter(uint8_t i, bool rl) {
   const bool want = rl ? coverMode() : isSwitchLike(i);
   const String k = rl ? String("s") : String(i + 1), dev = devOut(i);
   ent("sensor", uid + "_power", want, sensorBody("Leistung", ("p" + k).c_str(), "W", "power", "measurement", 1, false), dev);
-  ent("sensor", uid + "_current", want, sensorBody("Strom", ("a" + k).c_str(), "A", "current", "measurement", 2, false), dev);
-  ent("sensor", uid + "_today", want, sensorBody("Energie heute", ("d" + k).c_str(), "kWh", "energy", "total_increasing", 3, false), dev);
-  ent("sensor", uid + "_energy", want, sensorBody("Energie gesamt", ("e" + k).c_str(), "kWh", "energy", "total_increasing", 3, false), dev);
+  ent("sensor", uid + "_current", want, sensorBody("Stromstärke", ("a" + k).c_str(), "A", "current", "measurement", 2, false), dev);
+  static const char *const ID[NUM_PER] = {"_today", "_week", "_month", "_year"};
+  static const char *const NAME[NUM_PER] = {"Verbrauch heute", "Verbrauch Woche", "Verbrauch Monat", "Verbrauch Jahr"};
+  for (uint8_t j = 0; j < NUM_PER; j++)
+    ent("sensor", uid + ID[j], want, sensorBody(NAME[j], (String(PER_KEY[j]) + k).c_str(), "kWh", "energy", "total_increasing", 3, false), dev);
+  ent("sensor", uid + "_energy", want, sensorBody("Verbrauch gesamt", ("e" + k).c_str(), "kWh", "energy", "total_increasing", 3, false), dev);
 }
 
 static void discOut(uint8_t i) {
@@ -1035,7 +1082,7 @@ static void discCover() {
   ent("number", uid + "_laufzeit", w, "\"name\":\"Laufzeit Auf\"," + topics(topic + "/laufzeit") + nb, devOut(0));
   ent("number", uid + "_laufzeit_zu", w, "\"name\":\"Laufzeit Zu\"," + topics(topic + "/laufzeit_zu") + nb, devOut(0));
   const String btn = ",\"payload_press\":\"PRESS\",\"entity_category\":\"config\"";
-  ent("button", uid + "_cal", w, "\"name\":\"Rollladen einmessen\",\"icon\":\"mdi:ruler\",\"command_topic\":\"" + gBase + "/cal/set\"" + btn, devOut(0));
+  ent("button", uid + "_cal", w, "\"name\":\"Einmessen starten\",\"icon\":\"mdi:ruler\",\"command_topic\":\"" + gBase + "/cal/set\"" + btn, devOut(0));
   ent("button", uid + "_cal_stop", w, "\"name\":\"Einmessen abbrechen\",\"icon\":\"mdi:stop\",\"command_topic\":\"" + gBase + "/calstop/set\"" + btn, devOut(0));
   ent("sensor", uid + "_cal_state", w, "\"name\":\"Einmessung\",\"icon\":\"mdi:ruler\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/cal/state\"", devOut(0));
   ent("switch", uid + "_swap", w, "\"name\":\"Richtung tauschen\",\"icon\":\"mdi:swap-vertical\",\"entity_category\":\"config\"," + topics(gBase + "/swap"), devOut(0));

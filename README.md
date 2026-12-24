@@ -7,13 +7,13 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.2.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.3.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
 - **2 relays or 1 blind**, selectable in the web interface and in Home Assistant
 - **Automatic calibration**: measures the run times up and down on its own
-- **Power, current, voltage and energy** (today and total) per channel
+- **Power, current and consumption** (today, week, month, year and total) per channel, plus voltage
 - **2 inputs** as switch, button, multi-press button or blind button. They switch directly in the device, even without Wi-Fi, or only report to Home Assistant
 - **Protection** against overload and overheating, both limits adjustable
 - Same output types as the 16-channel relay, including pulse (buzzer) and timer
@@ -111,11 +111,30 @@ The device appears through MQTT discovery. It behaves like a relay module and an
 | `xh25_<id>/rl01/set` | `OPEN`, `CLOSE`, `STOP` |
 | `xh25_<id>/rl01/position`, `…/position/set` | Position 0 to 100 % |
 | `xh25_<id>/cal/set`, `…/calstop/set` | Start and cancel calibration |
-| `xh25_<id>/meas/state` | Measurements as JSON |
+| `xh25_<id>/meas/state` | Measurements as JSON, see below |
 | `xh25_<id>_in/ch01/state` | Input `ON`/`OFF` (when coupled only with 2 relays and "Taster mehrfach") |
 | `xh25_<id>_in/ch01/event/<gesture>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | All gestures as JSON |
 | `xh25_<id>/availability` | `online` or `offline` |
+
+The main device lists the blind, relays and inputs under *Connected devices*. Without a name of its own, the channel is called "Relais 1" with 2 relays and "Rollladen" in blind mode. Set the name and room under *Settings → Configuration*. Home Assistant only takes over the room when it first creates the device, change it there afterwards.
+
+### Measurements
+
+`meas/state` is sent every 30 s and immediately when the power changes noticeably. A trailing `1` or `2` is the channel, `s` is both together:
+
+| Key | Content |
+|---|---|
+| `p1`, `p2`, `ps` | Power in W |
+| `a1`, `a2`, `as` | Current in A (`as` is the larger of the two) |
+| `d1`, `d2`, `ds` | Consumption today in kWh |
+| `w1`, `w2`, `ws` | Consumption this week, starting Monday |
+| `m1`, `m2`, `ms` | Consumption this month |
+| `y1`, `y2`, `ys` | Consumption this year |
+| `e1`, `e2`, `es` | Total consumption |
+| `v`, `t`, `rssi` | Voltage in V, temperature in °C, Wi-Fi signal in dBm |
+
+Periods change at midnight. The device needs the time from the router or the internet for this. Counters are saved every 10 minutes, so a power failure costs at most the consumption of that time.
 
 ## HTTP API
 

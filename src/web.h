@@ -60,7 +60,10 @@ static void sendState(AsyncWebServerRequest *req) {
     o["p"] = roundf(meter.p[i] * 10) / 10;
     o["a"] = roundf(meter.a[i] * 100) / 100;
     o["e"] = eTotal[i] / 1000;
-    o["d"] = eDay[i] / 1000;
+    o["d"] = ePer[PER_DAY][i] / 1000;
+    o["w"] = ePer[PER_WEEK][i] / 1000;
+    o["m"] = ePer[PER_MONTH][i] / 1000;
+    o["y"] = ePer[PER_YEAR][i] / 1000;
   }
   if (coverMode()) {
     JsonObject c = d.createNestedObject("cover");
@@ -463,6 +466,7 @@ static void setupWeb() {
     if (req->hasParam("p1")) simLoad[0] = argInt(req, "p1", 0);
     if (req->hasParam("p2")) simLoad[1] = argInt(req, "p2", 0);
     if (req->hasParam("t")) simTemp = argInt(req, "t", 0);
+    if (req->hasParam("day")) eDayNo = argInt(req, "day", 0);  // so tun, als wäre zuletzt an diesem Tag gezählt worden
     if (req->hasParam("nometer")) simNoMeter = argInt(req, "nometer", 0);
     req->send(200, "application/json", String("{\"pos\":") + simPos + ",\"log\":\"" + simLog + "\"}");
   });

@@ -387,3 +387,35 @@ struct Keys {
     consumed[i] = false;
   }
 };
+
+// ---------------------------------------------------------------- Zeiträume der Energiezähler
+// Ein Tag ist als (Jahr % 100) * 366 + Tag im Jahr (ab 1) gespeichert, 0 = Uhrzeit unbekannt
+enum : uint8_t { PER_DAY = 0, PER_WEEK, PER_MONTH, PER_YEAR, NUM_PER };
+inline uint16_t dayNumber(int year, int yday) { return (uint16_t)((year % 100) * 366 + yday + 1); }
+
+struct DayInfo {
+  uint16_t year, week, month;  // week zählt durchgehend, Beginn Montag
+};
+inline DayInfo dayInfo(uint16_t no) {
+  static const uint16_t START[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+  DayInfo d;
+  d.year = (no - 1) / 366;
+  const uint16_t yday = (no - 1) % 366, leap = d.year % 4 == 0;
+  const uint32_t days = d.year * 365UL + (d.year + 3) / 4 + yday;  // seit 1.1.2000, einem Samstag
+  d.week = (days + 5) / 7;
+  d.month = 11;
+  while (d.month && yday < START[d.month] + (d.month > 1 ? leap : 0)) d.month--;
+  return d;
+}
+
+// Welche Zähler beginnen beim Wechsel von Tag a auf Tag b neu? Bit je Zeitraum.
+// Springt die Uhr zurück, bleibt alles stehen
+inline uint8_t periodsOver(uint16_t a, uint16_t b) {
+  if (!a || !b || b <= a) return 0;
+  const DayInfo x = dayInfo(a), y = dayInfo(b);
+  uint8_t m = 1 << PER_DAY;
+  if (x.week != y.week) m |= 1 << PER_WEEK;
+  if (x.year != y.year || x.month != y.month) m |= 1 << PER_MONTH;
+  if (x.year != y.year) m |= 1 << PER_YEAR;
+  return m;
+}

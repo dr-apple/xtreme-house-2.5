@@ -7,13 +7,13 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.2.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
+> **Stand 0.1.3.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
 
 ## Funktionen
 
 - **2 Relais oder 1 Rollladen**, umschaltbar in der Weboberfläche und in Home Assistant
 - **Automatische Einmessung**: misst die Laufzeiten nach oben und unten selbst
-- **Leistung, Strom, Spannung und Energie** (heute und gesamt), je Kanal
+- **Leistung, Stromstärke und Verbrauch** (heute, Woche, Monat, Jahr und gesamt) je Kanal, dazu die Spannung
 - **2 Eingänge** als Schalter, Taster, Taster mehrfach oder Rollladentaster. Schalten direkt im Gerät, auch ohne WLAN, oder melden sich nur bei Home Assistant
 - **Schutz** gegen Überlast und Übertemperatur, beide Grenzen einstellbar
 - Gewerke wie beim 16-Kanal-Relais, dazu Impuls (Summer) und Zeitschalter
@@ -74,7 +74,7 @@ Status und Verbrauch:
 
 ## Rollladen einmessen
 
-*Steuerung → Einmessen starten* oder der Knopf *Rollladen einmessen* in Home Assistant. Der Rollladen fährt ganz zu, ganz auf und wieder ganz zu. Das Gerät erkennt die Endlagen daran, dass der Motor abschaltet. Dafür braucht der Motor eigene Endschalter.
+*Steuerung → Einmessen starten* oder der Knopf *Einmessen starten* in Home Assistant. Der Rollladen fährt ganz zu, ganz auf und wieder ganz zu. Das Gerät erkennt die Endlagen daran, dass der Motor abschaltet. Dafür braucht der Motor eigene Endschalter.
 
 Jeder Tastendruck bricht ab, die bisherigen Zeiten bleiben dann erhalten. Fährt der Rollladen verkehrt herum, hilft *Drehrichtung → vertauscht*.
 
@@ -111,11 +111,30 @@ Das Gerät erscheint über MQTT-Discovery. Es verhält sich wie ein Relais- und 
 | `xh25_<id>/rl01/set` | `OPEN`, `CLOSE`, `STOP` |
 | `xh25_<id>/rl01/position`, `…/position/set` | Position 0 bis 100 % |
 | `xh25_<id>/cal/set`, `…/calstop/set` | Einmessung starten und abbrechen |
-| `xh25_<id>/meas/state` | Messwerte als JSON |
+| `xh25_<id>/meas/state` | Messwerte als JSON, siehe unten |
 | `xh25_<id>_in/ch01/state` | Eingang `ON`/`OFF` (gekoppelt nur bei 2 Relais mit „Taster mehrfach“) |
 | `xh25_<id>_in/ch01/event/<geste>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | alle Gesten als JSON |
 | `xh25_<id>/availability` | `online` oder `offline` |
+
+Im Hauptgerät stehen Rollladen, Relais und Eingänge unter *Verbundene Geräte*. Ohne eigenen Namen heißt der Kanal bei 2 Relais „Relais 1“, im Rollladenbetrieb „Rollladen“. Name und Raum stehen unter *Einstellungen → Konfiguration*. Den Raum übernimmt Home Assistant nur beim ersten Anlegen, später dort am Gerät ändern.
+
+### Messwerte
+
+`meas/state` kommt alle 30 s und sofort bei deutlicher Leistungsänderung. `1` und `2` am Ende stehen für den Kanal, `s` für beide zusammen:
+
+| Schlüssel | Inhalt |
+|---|---|
+| `p1`, `p2`, `ps` | Leistung in W |
+| `a1`, `a2`, `as` | Stromstärke in A (`as` ist der größere der beiden Werte) |
+| `d1`, `d2`, `ds` | Verbrauch heute in kWh |
+| `w1`, `w2`, `ws` | Verbrauch in dieser Woche, ab Montag |
+| `m1`, `m2`, `ms` | Verbrauch in diesem Monat |
+| `y1`, `y2`, `ys` | Verbrauch in diesem Jahr |
+| `e1`, `e2`, `es` | Verbrauch gesamt |
+| `v`, `t`, `rssi` | Spannung in V, Temperatur in °C, WLAN-Signal in dBm |
+
+Der Zeitraum wechselt um Mitternacht. Dafür braucht das Gerät die Uhrzeit vom Router oder aus dem Internet. Die Zählerstände werden alle 10 Minuten gespeichert, ein Stromausfall kostet also höchstens den Verbrauch dieser Zeit.
 
 ## HTTP-API
 
