@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.1.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.2.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -112,7 +112,7 @@ The device appears through MQTT discovery. It behaves like a relay module and an
 | `xh25_<id>/rl01/position`, `…/position/set` | Position 0 to 100 % |
 | `xh25_<id>/cal/set`, `…/calstop/set` | Start and cancel calibration |
 | `xh25_<id>/meas/state` | Measurements as JSON |
-| `xh25_<id>_in/ch01/state` | Input `ON`/`OFF` (only if not coupled) |
+| `xh25_<id>_in/ch01/state` | Input `ON`/`OFF` (when coupled only with 2 relays and "Taster mehrfach") |
 | `xh25_<id>_in/ch01/event/<gesture>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | All gestures as JSON |
 | `xh25_<id>/availability` | `online` or `offline` |

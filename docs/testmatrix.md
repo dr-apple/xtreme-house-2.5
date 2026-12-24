@@ -1,13 +1,13 @@
 # Testmatrix xtreme house 2.5
 
-157 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
+158 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 16 Fälle sind auch mit echten Tasten geprüft, 37 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 24.12.2026:** Alle 148 simulierbaren Fälle bestanden. 16 Fälle sind auch mit echten Tasten geprüft, 37 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
 - Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
-- Der Fehler unten wurde mit 0.1.1 behoben. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
+- C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
 | Geste | Erkennung |
 |---|---|
@@ -125,6 +125,7 @@
 | C52 | Lang erst beim Loslassen | Meldung kommt beim Loslassen | OK | offen |
 | C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
 | C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
+| C55 | 2 Relais, Taster mehrfach gekoppelt, lang mit Dimmen in Home Assistant | Lampe dimmt bis zum Loslassen, Relais bleibt | OK | offen |
 
 ## D. Messung, Schutz und Einmessung (simulierte Last, simulierter Motor)
 
@@ -212,6 +213,7 @@
 | Fehler | Test | Ursache | Stand |
 |---|---|---|---|
 | Beide Taster während der Fahrt gedrückt: Rollladen stoppt und fährt danach wieder los | C35 | Der erste Druck stoppte, der zweite galt als neuer Fahrbefehl | Behoben in 0.1.1 |
+| 2 Relais mit „Taster mehrfach“: Halten dimmt die Lampe in Home Assistant nicht | C55 | Der Tastenzustand gekoppelter Eingänge wurde immer als „aus“ gemeldet, erst mit echter Taste aufgefallen | Behoben in 0.1.2 |
 | Integration fragt bei den Ausgängen nach einer Taster-Zuordnung, bei den Eingängen gäbe es eine zweite Firmware-Anzeige | Einrichtung | Das Gerät meldet sich als zwei Teile, die Integration trennte sie nicht | Behoben in Integration 0.1.44 |
 | Eingangsart umgestellt: Testlampe 1 ging von selbst an | F15 | Doppel- und Dreifach-Taste verschwinden dabei aus Home Assistant, die Automation wertete das als Druck | Behoben in Integration 0.1.45, nachgetestet |
 

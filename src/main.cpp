@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.1"
+#define FW_VERSION "0.1.2"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -887,8 +887,10 @@ static void publishCover() {
 
 static void publishIn(uint8_t i) {
   if (!inEnabled(i)) return;
-  // Gekoppelte Eingänge schalten im Gerät und melden sich nicht, sonst würde HA dasselbe noch einmal auslösen
-  pub(gIn + "/" + two("ch", i) + "/state", keys.on[i] && !inLink(i) ? "ON" : "OFF");
+  // Gekoppelte Eingänge schalten im Gerät und melden sich nicht, sonst würde HA dasselbe noch einmal auslösen.
+  // Ausnahme: bei 2 Relais gehört nur der einzelne Druck dem Gerät, zum Halten braucht HA den Tastenzustand
+  const bool report = !inLink(i) || (!coverMode() && inMulti(i));
+  pub(gIn + "/" + two("ch", i) + "/state", keys.on[i] && report ? "ON" : "OFF");
 }
 
 static void publishEvents() {
