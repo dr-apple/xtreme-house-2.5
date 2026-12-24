@@ -2,7 +2,7 @@
 
 158 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 148 simulierbaren Fälle bestanden. 28 Fälle sind auch mit echten Tasten geprüft, 26 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 24.12.2026:** Alle 148 simulierbaren Fälle bestanden. 30 Fälle sind auch mit echten Tasten geprüft, 24 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -118,11 +118,11 @@
 | C45 | Rollladen steht, beide Taster zusammen | Nichts fährt | OK | verriegelt |
 | C46 | Nicht gekoppelt, alle 8 Gesten | Alle an Home Assistant, kein Relais | OK | OK |
 | C47 | Nicht gekoppelt, Kombi | Eine Kombi-Meldung | OK | verriegelt |
-| C48 | Nicht gekoppelt, Schalter | Meldet ein und aus | OK | offen |
+| C48 | Nicht gekoppelt, Schalter | Meldet ein und aus | OK | OK |
 | C49 | Nicht gekoppelt, Taster | Meldet einzel | OK | offen |
 | C50 | Haltezeit 300 ms | Druck von 0,4 s zählt als lang | OK | offen |
 | C51 | Haltezeit 2 s | Druck von 1,5 s zählt als einzel | OK | offen |
-| C52 | Lang erst beim Loslassen | Meldung kommt beim Loslassen | OK | offen |
+| C52 | Lang erst beim Loslassen | Meldung kommt beim Loslassen | OK | OK |
 | C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
 | C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
 | C55 | 2 Relais, Taster mehrfach gekoppelt, lang mit Dimmen in Home Assistant | Lampe dimmt bis zum Loslassen, Relais bleibt | OK | OK |
