@@ -14,7 +14,7 @@ var DEV_VIEWS=["relais","eing","status","einst"];
 var TXD={
 de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",aus:"Aus",an:"An",schalter:"Schalter",rollladen:"Rollladen",auf:"Auf",zu:"Zu",stopp:"Stopp",
  kanal:"Kanal",name:"Name",gewerk:"Gewerk",raum:"Raum",impuls:"Impuls (ms)",zeitAb:"Abschaltung nach (ms)",laufzeitAuf:"Laufzeit Auf (ms)",laufzeitZu:"Laufzeit Zu (ms)",
- belegt:"Belegt durch Rollladen (Zu)",ort:"Gerätename",ortPh:"z. B. Küche (leer = xtreme house 2.5)",mroom:"Raum (Hauptgerät)",ortHint:"Name und Raum erscheinen in Home Assistant. Ausgänge und Eingänge sind eigene Geräte und übernehmen den Raum des Hauptgeräts, solange kein eigener gesetzt ist.",
+ belegt:"Belegt durch Rollladen (Zu)",ort:"Gerätename",ortPh:"z. B. Küche (leer = Name des Ausgangs)",mroom:"Raum (Hauptgerät)",ortHint:"Name und Raum erscheinen in Home Assistant. Als Rollladen ist alles ein Gerät, bei 2 Relais hat jedes Relais mit seinem Eingang ein eigenes. Eigene Namen und Räume der Ausgänge haben Vorrang.",
  raumKeiner:"– kein Raum –",raumEigen:"Eigener Raum…",raumEigenPh:"Raumname eingeben",
  keineKanaele:"Noch keine Kanäle aktiv. Unter Einstellungen einrichten.",keineEing:"Keine Eingänge aktiv. Unter Einstellungen einrichten.",
  wlan1:"WLAN 1",wlan2:"WLAN 2",ssid:"Netzwerk (SSID)",passwort:"Passwort",gespeichertPw:"gespeichert, leer lassen zum Behalten",leerPw:"Passwort",mqtt:"MQTT-Server",host:"Adresse",port:"Port",benutzer:"Benutzer",mqttPass:"Passwort",
@@ -37,7 +37,7 @@ de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",a
  offline:"Gerät nicht erreichbar"},
 en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Off",an:"On",schalter:"Switch",rollladen:"Blind",auf:"Open",zu:"Close",stopp:"Stop",
  kanal:"Channel",name:"Name",gewerk:"Type",raum:"Room",impuls:"Pulse (ms)",zeitAb:"Switch off after (ms)",laufzeitAuf:"Run time open (ms)",laufzeitZu:"Run time close (ms)",
- belegt:"Used by blind (close)",ort:"Device name",ortPh:"e.g. kitchen (empty = xtreme house 2.5)",mroom:"Room (main device)",ortHint:"Name and room are shown in Home Assistant. Outputs and inputs are separate devices and take the room of the main device unless they have their own.",
+ belegt:"Used by blind (close)",ort:"Device name",ortPh:"e.g. kitchen (empty = name of the output)",mroom:"Room (main device)",ortHint:"Name and room are shown in Home Assistant. As a blind everything is one device, with 2 relays each relay has its own device together with its input. Names and rooms set for the outputs take precedence.",
  raumKeiner:"– no room –",raumEigen:"Custom room…",raumEigenPh:"Enter room name",
  keineKanaele:"No channels set up yet. Go to Settings.",keineEing:"No inputs active. Go to Settings.",
  wlan1:"Wi-Fi 1",wlan2:"Wi-Fi 2",ssid:"Network (SSID)",passwort:"Password",gespeichertPw:"saved, leave empty to keep",leerPw:"Password",mqtt:"MQTT server",host:"Address",port:"Port",benutzer:"User",mqttPass:"Password",
@@ -248,8 +248,8 @@ function drawKonfig(){
         b+='<label>'+t("kopplung")+'</label>'+seg("link",i,c.l?1:0,[[1,t("kGeraet")],[0,t("kHa")]])+'<div class="hint" style="margin:0 0 10px">'+esc(t(!c.l?"kHintAus":multi?(roll?"kHintRoll":"kHintMehr"):"kHintAn"))+'</div>';
       }
     }
-    b+='<div class="fields">'+(occ?"":inp(pair?"geraetename":"name","in.n",i,c.n))+(pair?inp(occ?"tnZu":"tnAuf","in.tn",i,c.tn,t(occ?"zu":"auf")):"")+
-      sel("gewerk","in.g",i,c.g,gwOpts(GWI))+(occ?"":roomField(c.r,c.own,"in.r",i))+'</div>';
+    b+='<div class="fields">'+(occ?"":inp("name","in.n",i,c.n))+(pair?inp(occ?"tnZu":"tnAuf","in.tn",i,c.tn,t(occ?"zu":"auf")):"")+
+      sel("gewerk","in.g",i,c.g,gwOpts(GWI))+'</div>';
     h+=chan(i,c.t===0&&!occ,t("kanal")+" "+(i+1)+(occ?" · "+t("zuEingang"):""),b);
   });
   $("kbody").innerHTML=h+'</div></div>';

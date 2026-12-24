@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.3"
+#define FW_VERSION "0.1.4"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -44,7 +44,6 @@
 #include <device_button.h>
 
 static const char *MODEL = "2.5 Relais und Rollladen";
-static const char *TITLE = "xtreme house 2.5";
 static const char *EXPORT_FORMAT = "xh25-config";
 static const char *AP_SSID = "XH25-Setup";
 static const uint32_t AP_AFTER_MS = 30000;  // ohne WLAN nach 30 s Setup-Netz öffnen
@@ -481,7 +480,8 @@ struct Rec {
   uint8_t pos, relays;
   uint16_t day;
   float tot[NUM_CH], per[NUM_PER][NUM_CH];
-  uint32_t spare[2];
+  uint32_t layout;  // zuletzt an Home Assistant gemeldete Geräteaufteilung, 0 = noch keine (bis 0.1.3)
+  uint32_t spare;
   uint32_t check;
 };
 static_assert(sizeof(Rec) == 64, "Rec muss 64 Byte haben");
@@ -503,6 +503,7 @@ static uint32_t recSeq = 0;
 static uint16_t recNext = 0;
 static Rec recLast;
 static bool recMigrate = false;
+static uint32_t haLayout = 0;  // siehe Rec::layout
 
 static uint32_t recAddr(uint16_t slot) { return FS_PHYS_ADDR + (uint32_t)slot * sizeof(Rec); }
 template <typename T>
@@ -546,6 +547,7 @@ static void loadLog() {
   if (!recSeq) loadOldLog();
   if (recLast.pos <= 100) cover.pos = recLast.pos;
   eDayNo = recLast.day;
+  haLayout = recLast.layout;
   for (uint8_t i = 0; i < NUM_CH; i++) {
     eTotal[i] = recLast.tot[i];
     for (uint8_t k = 0; k < NUM_PER; k++) ePer[k][i] = recLast.per[k][i];
@@ -567,13 +569,15 @@ static void saveLog(bool force = false) {
   r.pos = (coverMode() && !cover.moving() && !cover.calibrating() && cover.pos >= 0) ? (uint8_t)(cover.pos + 0.5f) : POS_UNKNOWN;
   if (!coverMode()) r.relays = (outOn[0] ? 1 : 0) | (outOn[1] ? 2 : 0);
   r.day = eDayNo;
+  r.layout = haLayout;
   bool moved = false;
   for (uint8_t i = 0; i < NUM_CH; i++) {
     r.tot[i] = eTotal[i];
     for (uint8_t k = 0; k < NUM_PER; k++) r.per[k][i] = ePer[k][i];
     moved |= fabsf(r.tot[i] - recLast.tot[i]) >= 0.5f;
   }
-  if (r.pos == recLast.pos && r.relays == recLast.relays && r.day == recLast.day && !moved && !recMigrate) return;
+  if (r.pos == recLast.pos && r.relays == recLast.relays && r.day == recLast.day && r.layout == recLast.layout && !moved &&
+      !recMigrate) return;
   recMigrate = false;
   r.magic = REC_MAGIC;
   r.seq = ++recSeq;
@@ -988,7 +992,6 @@ static void publishMeas() {
 }
 
 // ---------------------------------------------------------------- Discovery
-static String mainTitle() { return cfg.gname[0] ? String(cfg.gname) : String(TITLE); }
 static String device(const String &ident, const String &name, const char *room, bool sw = false) {
   String s = "\"device\":{\"identifiers\":[\"" + ident + "\"],\"name\":\"" + name + "\",\"model\":\"" + MODEL +
              "\",\"manufacturer\":\"xtreme house\"";
@@ -998,23 +1001,26 @@ static String device(const String &ident, const String &name, const char *room, 
   if (area.length()) s += ",\"suggested_area\":\"" + area + "\"";
   return s + "}";
 }
-static String devMain() { return device(gBase, mainTitle(), nullptr, true); }
-static String devInMain() { return device(gIn, mainTitle() + " Eingänge", nullptr); }
-static String devOut(uint8_t i) {
-  return device(gBase + "_" + two(coverMode() ? "rl" : "ch", i), cfg.out[i].name, cfg.out[i].room);
+// Rollladen: alles in einem Gerät. 2 Relais: je Relais ein Gerät mit seinem Eingang, das erste trägt auch alles,
+// was für das ganze Modul gilt
+static String devName(uint8_t i) {
+  const char *n = cfg.out[i].name;
+  const bool own = strcmp(n, "Rollladen") && strcmp(n, i ? "Relais 2" : "Relais 1");
+  if (own || !cfg.gname[0]) return n;
+  return coverMode() ? String(cfg.gname) : String(cfg.gname) + " " + n;
 }
-static String devIn(uint8_t i) {
-  const uint8_t m = inOcc(i) ? 0 : i;  // der Zu-Eingang gehört zum Gerät des Auf-Eingangs
-  return device(gIn + "_" + two("ch", m), cfg.in[m].name, cfg.in[m].room);
+static String devOf(uint8_t i) {
+  if (i == 0 || coverMode()) return device(gBase, devName(0), cfg.out[0].room, true);
+  return device(gBase + "_ch02", devName(1), cfg.out[1].room);
 }
-
+static uint8_t inDev(uint8_t i) { return coverMode() || inOcc(i) ? 0 : i; }
+static uint32_t layoutNow() { return 1 | (inDev(1) ? 2 : 0); }
 // Eine Entität anlegen (want) oder entfernen. body ohne Klammern, Kennung und Gerät
+static bool entMove = false;  // Home Assistant ordnet eine Entität nur beim Anlegen einem Gerät zu: vorher löschen
 static void ent(const char *comp, const String &uid, bool want, const String &body, const String &dev) {
   const String topic = String("homeassistant/") + comp + "/" + uid + "/config";
-  if (!want) {
-    mqtt.publish(topic.c_str(), "", true);
-    return;
-  }
+  if (!want || entMove) mqtt.publish(topic.c_str(), "", true);
+  if (!want) return;
   pub(topic, "{\"unique_id\":\"" + uid + "\"," + body + "," + dev + "}");
 }
 static String sensorBody(const char *name, const char *key, const char *unit, const char *cls, const char *state, uint8_t digits,
@@ -1039,7 +1045,7 @@ static const char *compType(uint8_t g) {
 static void discMeter(uint8_t i, bool rl) {
   const String uid = gBase + "_" + two(rl ? "rl" : "ch", i);
   const bool want = rl ? coverMode() : isSwitchLike(i);
-  const String k = rl ? String("s") : String(i + 1), dev = devOut(i);
+  const String k = rl ? String("s") : String(i + 1), dev = devOf(i);
   ent("sensor", uid + "_power", want, sensorBody("Leistung", ("p" + k).c_str(), "W", "power", "measurement", 1, false), dev);
   ent("sensor", uid + "_current", want, sensorBody("Stromstärke", ("a" + k).c_str(), "A", "current", "measurement", 2, false), dev);
   static const char *const ID[NUM_PER] = {"_today", "_week", "_month", "_year"};
@@ -1062,12 +1068,12 @@ static void discOut(uint8_t i) {
     else b += "\"payload_on\":\"ON\",\"payload_off\":\"OFF\"";
     if (comp == "siren") b += ",\"command_template\":\"{{ value }}\",\"support_duration\":false,\"support_volume_set\":false";
     if (g == 4) b += ",\"device_class\":\"outlet\"";
-    ent(comp.c_str(), uid, true, b, devOut(i));
+    ent(comp.c_str(), uid, true, b, devOf(i));
   }
   ent("number", uid + "_laufzeit", isTimed(i),
       "\"name\":\"Laufzeit\"," + topics(topic + "/laufzeit") +
           ",\"min\":100,\"max\":3600000,\"step\":1,\"unit_of_measurement\":\"ms\",\"mode\":\"box\",\"entity_category\":\"config\"",
-      devOut(i));
+      devOf(i));
 }
 
 static void discCover() {
@@ -1077,19 +1083,19 @@ static void discCover() {
   String b = "\"name\":null," + topics(topic) + ",\"position_topic\":\"" + topic + "/position\",\"set_position_topic\":\"" + topic +
              "/position/set\",\"payload_open\":\"OPEN\",\"payload_close\":\"CLOSE\",\"payload_stop\":\"STOP\",\"icon\":\"" + g.icon + "\"";
   if (g.devclass[0]) b += String(",\"device_class\":\"") + g.devclass + "\"";
-  ent("cover", uid, w, b, devOut(0));
+  ent("cover", uid, w, b, devOf(0));
   const String nb = ",\"min\":1000,\"max\":3600000,\"step\":1,\"unit_of_measurement\":\"ms\",\"mode\":\"box\",\"entity_category\":\"config\"";
-  ent("number", uid + "_laufzeit", w, "\"name\":\"Laufzeit Auf\"," + topics(topic + "/laufzeit") + nb, devOut(0));
-  ent("number", uid + "_laufzeit_zu", w, "\"name\":\"Laufzeit Zu\"," + topics(topic + "/laufzeit_zu") + nb, devOut(0));
+  ent("number", uid + "_laufzeit", w, "\"name\":\"Laufzeit Auf\"," + topics(topic + "/laufzeit") + nb, devOf(0));
+  ent("number", uid + "_laufzeit_zu", w, "\"name\":\"Laufzeit Zu\"," + topics(topic + "/laufzeit_zu") + nb, devOf(0));
   const String btn = ",\"payload_press\":\"PRESS\",\"entity_category\":\"config\"";
-  ent("button", uid + "_cal", w, "\"name\":\"Einmessen starten\",\"icon\":\"mdi:ruler\",\"command_topic\":\"" + gBase + "/cal/set\"" + btn, devOut(0));
-  ent("button", uid + "_cal_stop", w, "\"name\":\"Einmessen abbrechen\",\"icon\":\"mdi:stop\",\"command_topic\":\"" + gBase + "/calstop/set\"" + btn, devOut(0));
-  ent("sensor", uid + "_cal_state", w, "\"name\":\"Einmessung\",\"icon\":\"mdi:ruler\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/cal/state\"", devOut(0));
-  ent("switch", uid + "_swap", w, "\"name\":\"Richtung tauschen\",\"icon\":\"mdi:swap-vertical\",\"entity_category\":\"config\"," + topics(gBase + "/swap"), devOut(0));
+  ent("button", uid + "_cal", w, "\"name\":\"Einmessen starten\",\"icon\":\"mdi:ruler\",\"command_topic\":\"" + gBase + "/cal/set\"" + btn, devOf(0));
+  ent("button", uid + "_cal_stop", w, "\"name\":\"Einmessen abbrechen\",\"icon\":\"mdi:stop\",\"command_topic\":\"" + gBase + "/calstop/set\"" + btn, devOf(0));
+  ent("sensor", uid + "_cal_state", w, "\"name\":\"Einmessung\",\"icon\":\"mdi:ruler\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/cal/state\"", devOf(0));
+  ent("switch", uid + "_swap", w, "\"name\":\"Richtung tauschen\",\"icon\":\"mdi:swap-vertical\",\"entity_category\":\"config\"," + topics(gBase + "/swap"), devOf(0));
 }
 
 static void discMain() {
-  const String dev = devMain();
+  const String dev = devOf(0);
   ent("sensor", gBase + "_voltage", true, sensorBody("Spannung", "v", "V", "voltage", "measurement", 1, true), dev);
   ent("sensor", gBase + "_temp", true, sensorBody("Temperatur", "t", "°C", "temperature", "measurement", 1, true), dev);
   ent("sensor", gBase + "_rssi", true, sensorBody("WLAN-Signal", "rssi", "dBm", "signal_strength", "measurement", 0, true), dev);
@@ -1099,12 +1105,12 @@ static void discMain() {
 }
 
 static void discIn(uint8_t i) {
-  const String id = two("ch", i), uid = gIn + "_" + id, topic = gIn + "/" + id, dev = devIn(i);
+  const String id = two("ch", i), uid = gIn + "_" + id, topic = gIn + "/" + id, dev = devOf(inDev(i));
   const bool pair = cfg.in[0].type == IN_ROLL2;
-  const String role = pair ? (cfg.in[i].tname[0] ? String(cfg.in[i].tname) : String(i ? "Zu" : "Auf")) : String("");
-  const String pre = role.length() ? role + " " : String("");
+  String name = cfg.in[pair ? 0 : i].name;
+  if (pair) name += String(" ") + (cfg.in[i].tname[0] ? cfg.in[i].tname : i ? "Zu" : "Auf");
   ent("binary_sensor", uid, inEnabled(i),
-      (role.length() ? "\"name\":\"" + role + "\"" : String("\"name\":null")) + ",\"state_topic\":\"" + topic +
+      "\"name\":\"" + name + "\",\"state_topic\":\"" + topic +
           "/state\",\"payload_on\":\"ON\",\"payload_off\":\"OFF\",\"icon\":\"" +
           (cfg.in[i].gewerk == G_DIMM ? "mdi:lightbulb-on" : GEW_OUT[cfg.in[i].gewerk].icon) + "\"",
       dev);
@@ -1112,12 +1118,12 @@ static void discIn(uint8_t i) {
   static const char *label[] = {"Einzel", "Doppel", "Dreifach", "Lang"};
   for (uint8_t k = 0; k < 4; k++)
     ent("event", uid + "_" + ev[k], inTaster(i) && (k == 0 || inMulti(i)),
-        "\"name\":\"" + pre + label[k] + "\",\"state_topic\":\"" + topic + "/event/" + ev[k] + "\",\"event_types\":[\"" + ev[k] +
+        "\"name\":\"" + name + " " + label[k] + "\",\"state_topic\":\"" + topic + "/event/" + ev[k] + "\",\"event_types\":[\"" + ev[k] +
             "\"],\"icon\":\"mdi:gesture-tap-button\"",
         dev);
-  ent("switch", uid + "_link", !inOcc(i), "\"name\":\"Gekoppelt\",\"icon\":\"mdi:link-variant\",\"entity_category\":\"config\"," + topics(topic + "/link"), dev);
+  ent("switch", uid + "_link", !inOcc(i), "\"name\":\"" + String(cfg.in[i].name) + " Gekoppelt\",\"icon\":\"mdi:link-variant\",\"entity_category\":\"config\"," + topics(topic + "/link"), dev);
   ent("select", uid + "_art", !inOcc(i),
-      String("\"name\":\"Eingangsart\",\"icon\":\"mdi:gesture-tap-button\",\"entity_category\":\"config\",\"options\":[\"Aus\",\"Schalter\",\"Taster\",\"Taster mehrfach\",\"Rollladen 1 Taster\"") +
+      String("\"name\":\"" + String(cfg.in[i].name) + " Eingangsart\",\"icon\":\"mdi:gesture-tap-button\",\"entity_category\":\"config\",\"options\":[\"Aus\",\"Schalter\",\"Taster\",\"Taster mehrfach\",\"Rollladen 1 Taster\"") +
           (i == 0 ? ",\"Rollladen 2 Taster\"]," : "],") + topics(topic + "/art"),
       dev);
 }
@@ -1132,14 +1138,15 @@ static void discFw() {
   ent("update", gBase + "_fw", true,
       "\"name\":\"Firmware\",\"state_topic\":\"" + gBase +
           "/fw/state\",\"value_template\":\"{{ dict(value_json.items()|rejectattr(0,'eq','ip'))|tojson }}\",\"entity_category\":\"config\",\"device_class\":\"firmware\"",
-      devMain());
-  pub(xhIpDiscoveryTopic(gBase), xhIpDiscoveryPayload(gBase, mainTitle(), MODEL, cfg.groom));
-  pub(xhRebootDiscoveryTopic(gBase), xhRebootDiscoveryPayload(gBase, mainTitle(), MODEL, cfg.groom, FW_VERSION));
+      devOf(0));
+  pub(xhIpDiscoveryTopic(gBase), xhIpDiscoveryPayload(gBase, devName(0), MODEL, cfg.out[0].room[0] ? cfg.out[0].room : cfg.groom));
+  pub(xhRebootDiscoveryTopic(gBase), xhRebootDiscoveryPayload(gBase, devName(0), MODEL, cfg.out[0].room[0] ? cfg.out[0].room : cfg.groom, FW_VERSION));
 }
 
 // Ein Schritt je loop()-Durchlauf, damit Taster und Rollladen dabei nicht warten müssen
 static void discoveryTick() {
   if (!pubStep || !mqtt.connected()) return;
+  entMove = haLayout != layoutNow() && (pubStep == 11 || (!haLayout && pubStep >= 3));
   switch (pubStep++) {
     case 1: discFw(); break;
     case 2: discMain(); break;
@@ -1150,12 +1157,14 @@ static void discoveryTick() {
     case 7: discMeter(1, false); break;
     case 8: discMeter(0, true); break;
     case 9:
-      ent("number", gIn + "_hold", true, "\"name\":\"Haltezeit\",\"icon\":\"mdi:timer-outline\",\"entity_category\":\"config\",\"min\":100,\"max\":5000,\"step\":50,\"unit_of_measurement\":\"ms\",\"mode\":\"box\"," + topics(gIn + "/hold"), devInMain());
+      ent("number", gIn + "_hold", true, "\"name\":\"Taster Haltezeit\",\"icon\":\"mdi:timer-outline\",\"entity_category\":\"config\",\"min\":100,\"max\":5000,\"step\":50,\"unit_of_measurement\":\"ms\",\"mode\":\"box\"," + topics(gIn + "/hold"), devOf(0));
       break;
     case 10: discIn(0); break;
     case 11: discIn(1); break;
     default:
       pubStep = 0;
+      if (haLayout != layoutNow()) logDirty = true;
+      haLayout = layoutNow();
       publishFwState();
       publishSettings();
       publishMeas();

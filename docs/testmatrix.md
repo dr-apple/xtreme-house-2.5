@@ -1,13 +1,13 @@
 # Testmatrix xtreme house 2.5
 
-163 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
+167 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 153 simulierbaren Fälle bestanden. 37 Fälle sind auch mit echten Tasten geprüft, 17 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 24.12.2026:** Alle 157 simulierbaren Fälle bestanden. 37 Fälle sind auch mit echten Tasten geprüft, 17 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
 - Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
-- D20 bis D24 sind mit 0.1.3 geprüft, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
+- D25 bis D28 sind mit 0.1.4 geprüft, D20 bis D24 mit 0.1.3, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
 - C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
 | Geste | Erkennung |
@@ -156,6 +156,10 @@
 | D22 | Neue Woche, neuer Monat, neues Jahr | Die passenden Zähler beginnen neu, „gesamt“ läuft weiter | OK |
 | D23 | Uhr springt zurück | Kein Zähler beginnt neu | OK |
 | D24 | Update von 0.1.2 auf 0.1.3 | Zählerstände und Position übernommen | OK |
+| D25 | Rollladen in Home Assistant | Ein Gerät mit allen Entitäten | OK |
+| D26 | 2 Relais in Home Assistant | Zwei Geräte, je Relais mit seinem Eingang | OK |
+| D27 | Betriebsart hin und zurück | Entitäts-IDs unverändert | OK |
+| D28 | Neustart ohne Änderung | Keine Entität wird neu angelegt | OK |
 
 ## E. System
 

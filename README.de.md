@@ -7,7 +7,7 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.3.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
+> **Stand 0.1.4.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
 
 ## Funktionen
 
@@ -45,7 +45,7 @@ esptool --chip esp8266 write_flash --flash_size 2MB --flash_mode dout 0x0 xh25.b
 
 Der Chip nimmt pro Einschalten unter Umständen nur eine Verbindung an. Antwortet er nicht mehr, 3,3 V kurz trennen und neu versuchen. Danach GPIO0 von GND lösen und neu einschalten.
 
-Die gespeicherten Einstellungen bleiben erhalten. Spätere Updates laufen über die Weboberfläche oder in Home Assistant mit der Integration [xtreme house](https://github.com/dr-apple/xtreme-house-integration) ab 0.1.43.
+Die gespeicherten Einstellungen bleiben erhalten. Spätere Updates laufen über die Weboberfläche oder in Home Assistant mit der Integration [xtreme house](https://github.com/dr-apple/xtreme-house-integration) ab 0.1.46.
 
 ## Weboberfläche
 
@@ -117,7 +117,14 @@ Das Gerät erscheint über MQTT-Discovery. Es verhält sich wie ein Relais- und 
 | `xh25_<id>_in/event` | alle Gesten als JSON |
 | `xh25_<id>/availability` | `online` oder `offline` |
 
-Im Hauptgerät stehen Rollladen, Relais und Eingänge unter *Verbundene Geräte*. Ohne eigenen Namen heißt der Kanal bei 2 Relais „Relais 1“, im Rollladenbetrieb „Rollladen“. Name und Raum stehen unter *Einstellungen → Konfiguration*. Den Raum übernimmt Home Assistant nur beim ersten Anlegen, später dort am Gerät ändern.
+Die Aufteilung in Home Assistant folgt der Betriebsart:
+
+- **Rollladen:** ein Gerät mit Rollladen, beiden Eingängen, Verbrauch und Einstellungen.
+- **2 Relais:** zwei Geräte, jeweils Relais, zugehöriger Eingang und Verbrauch. Beim ersten stehen auch die Angaben zum ganzen Modul wie Firmware, WLAN und Betriebsart.
+
+Die Entitäts-IDs bleiben beim Wechsel erhalten. Für die Zuordnung von Tastern ist die Integration ab 0.1.46 nötig.
+
+Ohne eigenen Namen heißen die Geräte „Relais 1“ und „Relais 2“ bzw. „Rollladen“. Name und Raum stehen unter *Einstellungen → Konfiguration*. Den Raum übernimmt Home Assistant nur beim ersten Anlegen, später dort am Gerät ändern.
 
 ### Messwerte
 

@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.3.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.4.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -45,7 +45,7 @@ esptool --chip esp8266 write_flash --flash_size 2MB --flash_mode dout 0x0 xh25.b
 
 The chip may accept only one connection per power-up. If it stops answering, disconnect 3.3 V briefly and try again. Afterwards disconnect GPIO0 from GND and power it up again.
 
-Saved settings are kept. Later updates run through the web interface, or through Home Assistant with the [xtreme house](https://github.com/dr-apple/xtreme-house-integration) integration from 0.1.43.
+Saved settings are kept. Later updates run through the web interface, or through Home Assistant with the [xtreme house](https://github.com/dr-apple/xtreme-house-integration) integration from 0.1.46.
 
 ## Web interface
 
@@ -117,7 +117,14 @@ The device appears through MQTT discovery. It behaves like a relay module and an
 | `xh25_<id>_in/event` | All gestures as JSON |
 | `xh25_<id>/availability` | `online` or `offline` |
 
-The main device lists the blind, relays and inputs under *Connected devices*. Without a name of its own, the channel is called "Relais 1" with 2 relays and "Rollladen" in blind mode. Set the name and room under *Settings → Configuration*. Home Assistant only takes over the room when it first creates the device, change it there afterwards.
+The devices in Home Assistant follow the operating mode:
+
+- **Blind:** one device with the blind, both inputs, consumption and settings.
+- **2 relays:** two devices, each with a relay, its input and consumption. The first one also holds everything about the whole module such as firmware, Wi-Fi and operating mode.
+
+Entity IDs are kept when switching. Assigning buttons needs the integration from 0.1.46.
+
+Without names of their own the devices are called "Relais 1" and "Relais 2", or "Rollladen". Set the name and room under *Settings → Configuration*. Home Assistant only takes over the room when it first creates the device, change it there afterwards.
 
 ### Measurements
 
