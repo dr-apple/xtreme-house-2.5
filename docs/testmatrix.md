@@ -2,7 +2,7 @@
 
 157 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 5 Fälle sind auch mit echten Tasten geprüft, 55 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen.
+**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 7 Fälle sind auch mit echten Tasten geprüft, 46 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -87,14 +87,14 @@
 | C14 | Taster mehrfach 2, doppel | Nur an Home Assistant | OK | offen |
 | C15 | Taster mehrfach 2, dreifach | Nur an Home Assistant | OK | offen |
 | C16 | Taster mehrfach 2, lang | Nur an Home Assistant | OK | offen |
-| C17 | 2 Relais, beide Taster zusammen | Kombi an Home Assistant, nichts schaltet | OK | offen |
+| C17 | 2 Relais, beide Taster zusammen | Kombi an Home Assistant, nichts schaltet | OK | verriegelt |
 | C18 | Impuls 20 ms | Wird ignoriert | OK | – |
 | C19 | Kurzer Druck 60 ms | Wird erkannt | OK | offen |
 | C20 | 5 schnelle Klicks | Zählt als dreifach | OK | offen |
 | C21 | Eingangsart „Aus“ | Nichts passiert | OK | offen |
 | C22 | Rollladen, Schalter 1 | Fährt auf, solange er ein ist | OK | offen |
 | C23 | Rollladen, Schalter 2 | Fährt zu, solange er ein ist | OK | offen |
-| C24 | Rollladen, beide Schalter ein | Nie beide Relais | OK | offen |
+| C24 | Rollladen, beide Schalter ein | Nie beide Relais | OK | verriegelt |
 | C25 | Rollladen, Taster 1 zweimal | Fährt auf, dann Stopp | OK | offen |
 | C26 | Rollladen, Taster 2, dann Taster 1 | Fährt zu, dann Stopp | OK | offen |
 | C27 | Rollladen, Taster 1 einmal | Fährt ganz auf | OK | offen |
@@ -105,7 +105,7 @@
 | C32 | Rollladen, gekoppelt | Keine Geste an Home Assistant | OK | offen |
 | C33 | Rollladen, lang 1 | Fährt auf bis zum Loslassen | OK | offen |
 | C34 | Rollladen, lang 2 | Fährt zu bis zum Loslassen | OK | offen |
-| C35 | Rollladen fährt, beide mehrfach-Taster zusammen | Stoppt und bleibt stehen | OK | offen |
+| C35 | Rollladen fährt, beide mehrfach-Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
 | C36 | 1 Taster, einzel zweimal | Fährt auf, dann Stopp | OK | offen |
 | C37 | 1 Taster, einzel bei 100 % | Fährt ganz zu | OK | offen |
 | C38 | 1 Taster an Eingang 2 | Verhält sich gleich | OK | offen |
@@ -115,16 +115,16 @@
 | C42 | 2 Taster: Auf, dann Zu | Fährt auf, dann Stopp | OK | offen |
 | C43 | 2 Taster: Zu | Fährt ganz zu | OK | offen |
 | C44 | 2 Taster: doppel auf, lang zu | 50 %, dann zu bis zum Loslassen | OK | offen |
-| C45 | Rollladen steht, beide Taster zusammen | Nichts fährt | OK | offen |
-| C46 | Nicht gekoppelt, alle 8 Gesten | Alle an Home Assistant, kein Relais | OK | offen |
-| C47 | Nicht gekoppelt, Kombi | Eine Kombi-Meldung | OK | offen |
+| C45 | Rollladen steht, beide Taster zusammen | Nichts fährt | OK | verriegelt |
+| C46 | Nicht gekoppelt, alle 8 Gesten | Alle an Home Assistant, kein Relais | OK | OK |
+| C47 | Nicht gekoppelt, Kombi | Eine Kombi-Meldung | OK | verriegelt |
 | C48 | Nicht gekoppelt, Schalter | Meldet ein und aus | OK | offen |
 | C49 | Nicht gekoppelt, Taster | Meldet einzel | OK | offen |
 | C50 | Haltezeit 300 ms | Druck von 0,4 s zählt als lang | OK | offen |
 | C51 | Haltezeit 2 s | Druck von 1,5 s zählt als einzel | OK | offen |
 | C52 | Lang erst beim Loslassen | Meldung kommt beim Loslassen | OK | offen |
 | C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
-| C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | offen |
+| C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
 
 ## D. Messung, Schutz und Einmessung (simulierte Last, simulierter Motor)
 
@@ -180,11 +180,11 @@
 | F02 | Eingang 1 doppel | Testlampe 1 auf 100 %, dann aus | OK | OK |
 | F03 | Eingang 1 dreifach | Testlampe 1 auf 90 % | OK | OK |
 | F04 | Eingang 1 lang | Dimmt bis zum Loslassen | OK | OK |
-| F05 | Eingang 1 + 2 Kombi | Relaismodul K8 schaltet um, sonst nichts | OK | offen |
+| F05 | Eingang 1 + 2 Kombi | Relaismodul K8 schaltet um, sonst nichts | OK | verriegelt |
 | F06 | Eingang 2 einzel | Eigener Rollladen fährt, dann Stopp | OK | OK |
 | F07 | Eingang 2 doppel | Eigener Rollladen auf 50 % | OK | offen |
 | F08 | Eingang 2 dreifach | Eigener Rollladen von 50 auf 40 % | OK | offen |
-| F09 | Eingang 2 lang | Eigener Rollladen fährt zu bis zum Loslassen | OK | offen |
+| F09 | Eingang 2 lang | Eigener Rollladen fährt zu bis zum Loslassen | OK | OK |
 | F10 | Einzel bei unbekannter Position | Fährt | OK | offen |
 | F11 | Auf, Zu, Stopp und Position | Gerät und Anzeige stimmen | OK | – |
 | F12 | Betriebsart umstellen und Relais schalten | Gerät und Anzeige stimmen | OK | – |
