@@ -2,7 +2,7 @@
 
 158 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 148 simulierbaren Fälle bestanden. 19 Fälle sind auch mit echten Tasten geprüft, 35 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 24.12.2026:** Alle 148 simulierbaren Fälle bestanden. 25 Fälle sind auch mit echten Tasten geprüft, 29 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -82,11 +82,11 @@
 | C09 | Taster mehrfach 1, einzel | Relais 1 schaltet um | OK | OK |
 | C10 | Taster mehrfach 1, doppel | Nur an Home Assistant | OK | OK |
 | C11 | Taster mehrfach 1, dreifach | Nur an Home Assistant | OK | OK |
-| C12 | Taster mehrfach 1, lang | Nur an Home Assistant | OK | offen |
-| C13 | Taster mehrfach 2, einzel | Relais 2 schaltet um | OK | offen |
-| C14 | Taster mehrfach 2, doppel | Nur an Home Assistant | OK | offen |
-| C15 | Taster mehrfach 2, dreifach | Nur an Home Assistant | OK | offen |
-| C16 | Taster mehrfach 2, lang | Nur an Home Assistant | OK | offen |
+| C12 | Taster mehrfach 1, lang | Nur an Home Assistant | OK | OK |
+| C13 | Taster mehrfach 2, einzel | Relais 2 schaltet um | OK | OK |
+| C14 | Taster mehrfach 2, doppel | Nur an Home Assistant | OK | OK |
+| C15 | Taster mehrfach 2, dreifach | Nur an Home Assistant | OK | OK |
+| C16 | Taster mehrfach 2, lang | Nur an Home Assistant | OK | OK |
 | C17 | 2 Relais, beide Taster zusammen | Kombi an Home Assistant, nichts schaltet | OK | verriegelt |
 | C18 | Impuls 20 ms | Wird ignoriert | OK | – |
 | C19 | Kurzer Druck 60 ms | Wird erkannt | OK | offen |
@@ -125,7 +125,7 @@
 | C52 | Lang erst beim Loslassen | Meldung kommt beim Loslassen | OK | offen |
 | C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
 | C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
-| C55 | 2 Relais, Taster mehrfach gekoppelt, lang mit Dimmen in Home Assistant | Lampe dimmt bis zum Loslassen, Relais bleibt | OK | offen |
+| C55 | 2 Relais, Taster mehrfach gekoppelt, lang mit Dimmen in Home Assistant | Lampe dimmt bis zum Loslassen, Relais bleibt | OK | OK |
 
 ## D. Messung, Schutz und Einmessung (simulierte Last, simulierter Motor)
 
