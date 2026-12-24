@@ -2,7 +2,7 @@
 
 158 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** Alle 148 simulierbaren Fälle bestanden. 16 Fälle sind auch mit echten Tasten geprüft, 37 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 24.12.2026:** Alle 148 simulierbaren Fälle bestanden. 19 Fälle sind auch mit echten Tasten geprüft, 35 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -79,9 +79,9 @@
 | C06 | 2 Relais, Taster 2 | Schaltet beim Drücken um | OK | OK |
 | C07 | 2 Relais, Taster 1,5 s halten | Schaltet einmal, sofort | OK | OK |
 | C08 | 2 Relais, Taster 3-mal schnell | Schaltet 3-mal | OK | – |
-| C09 | Taster mehrfach 1, einzel | Relais 1 schaltet um | OK | offen |
-| C10 | Taster mehrfach 1, doppel | Nur an Home Assistant | OK | offen |
-| C11 | Taster mehrfach 1, dreifach | Nur an Home Assistant | OK | offen |
+| C09 | Taster mehrfach 1, einzel | Relais 1 schaltet um | OK | OK |
+| C10 | Taster mehrfach 1, doppel | Nur an Home Assistant | OK | OK |
+| C11 | Taster mehrfach 1, dreifach | Nur an Home Assistant | OK | OK |
 | C12 | Taster mehrfach 1, lang | Nur an Home Assistant | OK | offen |
 | C13 | Taster mehrfach 2, einzel | Relais 2 schaltet um | OK | offen |
 | C14 | Taster mehrfach 2, doppel | Nur an Home Assistant | OK | offen |
