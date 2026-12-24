@@ -2,9 +2,9 @@
 
 157 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
-**Stand 24.12.2026:** 146 von 147 simulierbaren Fällen bestanden, F15 ist behoben und wartet auf den Nachtest. 60 der Fälle folgen noch mit echten Tasten, dazu 10 Fälle, die sich nur am Gerät prüfen lassen.
+**Stand 24.12.2026:** Alle 147 simulierbaren Fälle bestanden. 60 der Fälle folgen noch mit echten Tasten, dazu 10 Fälle, die sich nur am Gerät prüfen lassen.
 
-- Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12
+- Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
 - Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
 - Der Fehler unten wurde mit 0.1.1 behoben. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
@@ -190,7 +190,7 @@
 | F12 | Betriebsart umstellen und Relais schalten | Gerät und Anzeige stimmen | OK | – |
 | F13 | Firmware-Update 0.1.0 auf 0.1.1 | Installiert in 51 s mit Fortschritt, Einstellungen bleiben | OK | – |
 | F14 | Neustart-Knopf | Startet neu | OK | – |
-| F15 | Eingangsart von „Taster mehrfach“ auf „Taster“ gestellt | Verknüpfte Geräte schalten nicht | Fehler, Nachtest offen | – |
+| F15 | Eingangsart von „Taster mehrfach“ auf „Taster“ gestellt | Verknüpfte Geräte schalten nicht | OK | – |
 
 ## G. Nur am Gerät prüfbar
 
@@ -213,6 +213,6 @@
 |---|---|---|---|
 | Beide Taster während der Fahrt gedrückt: Rollladen stoppt und fährt danach wieder los | C35 | Der erste Druck stoppte, der zweite galt als neuer Fahrbefehl | Behoben in 0.1.1 |
 | Integration fragt bei den Ausgängen nach einer Taster-Zuordnung, bei den Eingängen gäbe es eine zweite Firmware-Anzeige | Einrichtung | Das Gerät meldet sich als zwei Teile, die Integration trennte sie nicht | Behoben in Integration 0.1.44 |
-| Eingangsart umgestellt: Testlampe 1 ging von selbst an | F15 | Doppel- und Dreifach-Taste verschwinden dabei aus Home Assistant, die Automation wertete das als Druck | Behoben in Integration 0.1.45, Nachtest in Home Assistant offen |
+| Eingangsart umgestellt: Testlampe 1 ging von selbst an | F15 | Doppel- und Dreifach-Taste verschwinden dabei aus Home Assistant, die Automation wertete das als Druck | Behoben in Integration 0.1.45, nachgetestet |
 
 Einmal kam eine Kombi über Home Assistant erst nach 13 s an (F05). Bei 8 Wiederholungen reagierte sie sofort, die Ursache ist nicht geklärt.
