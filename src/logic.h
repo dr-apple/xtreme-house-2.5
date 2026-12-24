@@ -311,7 +311,7 @@ struct Keys {
   void init(uint8_t in) {
     for (uint8_t i = 0; i < NUM_IN; i++) {
       on[i] = (in >> i) & 1;
-      consumed[i] = on[i];
+      consumed[i] = paired[i] = on[i];
       cnt[i] = clicks[i] = 0;
       holding[i] = false;
     }
@@ -355,15 +355,18 @@ struct Keys {
   uint8_t cnt[NUM_IN] = {0, 0}, clicks[NUM_IN] = {0, 0};
   uint32_t pressAt[NUM_IN] = {0, 0}, releaseAt[NUM_IN] = {0, 0};
   bool holding[NUM_IN] = {false, false}, consumed[NUM_IN] = {false, false};
+  bool paired[NUM_IN] = {false, false};  // Druck gehört schon zu einer Kombi
 
   void press(uint8_t i, uint32_t now) {
     pressAt[i] = now;
     holding[i] = false;
-    consumed[i] = false;
+    consumed[i] = paired[i] = false;
     if (enabled[i]) edge(i, true);
     if (!enabled[i] || !taster[i] || consumed[i]) return;
     const uint8_t j = i ^ 1;
-    if (on[j] && enabled[j] && taster[j] && !consumed[j] && !holding[j] && now - pressAt[j] <= KOMBI_WINDOW_MS) {
+    // Auch wenn der erste Druck schon den Rollladen gestoppt hat, sonst führe er mit dem zweiten wieder los
+    if (on[j] && enabled[j] && taster[j] && !paired[j] && !holding[j] && now - pressAt[j] <= KOMBI_WINDOW_MS) {
+      paired[i] = paired[j] = true;
       consume(i);
       consume(j);
       kombi(0, 1);

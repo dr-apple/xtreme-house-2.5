@@ -232,6 +232,8 @@ static void tasten() {
   { KeyRig r(false, false); r.put(1, 900); r.put(0, 900); CHECK(joined() == "+1 -1"); }
   { KeyRig r(true, true); r.put(1, 30); r.put(0, 100); CHECK(joined() == ""); }  // prellt
   { KeyRig r(true, true); eatNext = true; r.put(1, 1500); r.put(0, 800); CHECK(joined() == "+1 -1"); r.clicks(1, 1); CHECK(joined() == "+1 -1 single1"); }
+  { KeyRig r(true, true); eatNext = true; r.put(1, 100); r.put(3, 100); r.put(0, 800); CHECK(joined() == "+1 +2 kombi -1 -2"); r.clicks(2, 1); CHECK(joined() == "+2 -2 single2"); }
+  { KeyRig r(true, true); r.k.init(1); r.t = 5; r.put(3, 200); r.put(0, 800); CHECK(joined() == "+2 -1 -2 single2"); }
   { KeyRig r(true, true); r.k.init(1); r.put(1, 2000); CHECK(joined() == ""); r.put(0, 800); CHECK(joined() == "-1"); r.clicks(1, 1); CHECK(joined() == "+1 -1 single1"); }
   { KeyRig r(true, true); r.k.enabled[0] = false; r.clicks(1, 2); r.put(1, 1500); r.put(0, 500); CHECK(joined() == ""); }
 }
