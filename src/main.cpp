@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.4"
+#define FW_VERSION "0.1.5"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -1355,7 +1355,7 @@ static void wifiTick() {
     }
     return;
   }
-  if (!wifiLostSince) wifiLostSince = millis() | 1;
+  if (!wifiLostSince) wifiLostSince = max(1UL, millis());  // nie in der Zukunft, sonst öffnet das Setup-Netz sofort
   if (!apOn && (millis() - wifiLostSince > AP_AFTER_MS || (!net.ssid1[0] && !net.ssid2[0]))) {
     WiFi.mode(WIFI_AP_STA);
     WiFi.softAP(AP_SSID);  // offen, nur solange kein WLAN verbunden ist
