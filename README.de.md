@@ -7,7 +7,7 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.7.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
+> **Stand 0.1.8.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
 
 ## Funktionen
 
@@ -80,9 +80,19 @@ Beide Relais sind im Rollladenbetrieb nie gleichzeitig an. Beim Richtungswechsel
 
 ## Eingänge
 
-**Als Rollladen** ist die Belegung ab 0.1.7 vorgegeben: Eingang 1 ist *Öffnen*, Eingang 2 ist *Schließen*. Ein Druck fährt oder stoppt, doppelt fährt auf 50 %, dreifach ändert um 10 %, halten fährt bis zum Loslassen. Sind die Taster andersherum angeschlossen, *Belegung → vertauscht* wählen, in Home Assistant *Taster tauschen*. Die Drehrichtung des Motors bleibt davon unberührt.
+**Als Rollladen** ist die Belegung ab 0.1.7 vorgegeben: Eingang 1 ist *Öffnen*, Eingang 2 ist *Schließen*. Sind die Taster andersherum angeschlossen, *Belegung → vertauscht* wählen, in Home Assistant *Taster tauschen*. Die Drehrichtung des Motors bleibt davon unberührt.
 
 ![Taster im Rollladenbetrieb](docs/images/web-taster.jpg)
+
+*Bedienung* (ab 0.1.8, in Home Assistant *Taster Bedienung*):
+
+| Bedienung | Tippen | Halten |
+|---|---|---|
+| Tippen und halten (Vorgabe) | fährt ganz, der nächste Druck stoppt | fährt bis zum Loslassen |
+| Nur tippen | fährt ganz, der nächste Druck stoppt | wie tippen |
+| Nur halten | fährt nur, solange gedrückt ist | fährt bis zum Loslassen |
+
+Außer bei *Nur halten* fährt doppelt auf 50 % und dreifach ändert um 10 %.
 
 **Bei 2 Relais** ist die Art je Eingang wählbar:
 
@@ -117,6 +127,7 @@ Das Gerät erscheint über MQTT-Discovery. Es verhält sich wie ein Relais- und 
 | `xh25_<id>/cal/set`, `…/calstop/set` | Einmessung starten und abbrechen |
 | `xh25_<id>/meas/state` | Messwerte als JSON, siehe unten |
 | `xh25_<id>/swap/set`, `…/swap_in/set` | Drehrichtung bzw. Taster tauschen, `ON`/`OFF` |
+| `xh25_<id>/cover_keys/set` | `Tippen und halten`, `Nur tippen`, `Nur halten` |
 | `xh25_<id>_in/ch01/state` | Eingang `ON`/`OFF` (gekoppelt nur bei 2 Relais mit „Taster mehrfach“) |
 | `xh25_<id>_in/ch01/event/<geste>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | alle Gesten als JSON |

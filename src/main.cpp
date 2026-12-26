@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.7"
+#define FW_VERSION "0.1.8"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -76,6 +76,7 @@ static const uint8_t G_ROLLLADEN = 6, G_FREI = 7, G_SUMMER = 13, G_TUER = 14, G_
 enum : uint8_t { TYPE_AUS = 0, TYPE_SCHALTER = 1, TYPE_ROLLLADEN = 2 };
 // Eingänge wie beim 16-Kanal-Eingang: 2 = Rollladen mit 2 Tastern, 3 = Taster, 4 = Taster mehrfach, 5 = Rollladen mit 1 Taster
 enum : uint8_t { IN_AUS = 0, IN_SCHALTER = 1, IN_ROLL2 = 2, IN_TASTER = 3, IN_MEHR = 4, IN_ROLL1 = 5 };
+enum : uint8_t { CK_BEIDES = 0, CK_TIPPEN = 1, CK_HALTEN = 2 };
 enum : uint8_t { PON_AUS = 0, PON_EIN = 1, PON_LETZTER = 2 };
 
 // ---------------------------------------------------------------- Einstellungen (EEPROM)
@@ -106,6 +107,7 @@ struct Settings {
   uint16_t maxPower;  // Watt je Kanal
   uint8_t maxTemp;    // °C
   uint8_t inSwap;     // Rollladen: 1 = Eingang 1 schließt, Eingang 2 öffnet. Lag bis 0.1.6 im Füllbereich (0)
+  uint8_t coverKeys;  // Rollladen: Bedienung der Taster, CK_*. Lag bis 0.1.7 im Füllbereich (0)
 };
 struct NetCfg {
   uint32_t magic;
@@ -194,6 +196,7 @@ static void sanitize(Settings &s) {
   s.tClose = clampU(s.tClose, 1000, LZ_MAX_MS);
   s.swap = s.swap ? 1 : 0;
   s.inSwap = s.inSwap == 1 ? 1 : 0;
+  if (s.coverKeys > CK_HALTEN) s.coverKeys = CK_BEIDES;
   s.calibrated = s.calibrated ? 1 : 0;
   s.longRelease = s.longRelease ? 1 : 0;
   if (s.powerOn > PON_LETZTER) s.powerOn = PON_LETZTER;
@@ -275,6 +278,8 @@ static bool inMulti(uint8_t i) {
          (t == IN_TASTER && (g == G_DIMM || g == G_ROLLLADEN));
 }
 static bool inLink(uint8_t i) { return cfg.in[inOcc(i) ? 0 : i].link; }
+// Nur halten: fährt ab dem Drücken bis zum Loslassen, ohne Gesten
+static bool coverHold() { return coverMode() && inLink(0) && cfg.coverKeys == CK_HALTEN; }
 
 // ---------------------------------------------------------------- Schutz und Relais
 enum : uint8_t { PROT_OK = 0, PROT_LOAD = 1, PROT_HOT = 2 };
@@ -660,6 +665,11 @@ static void onEdge(uint8_t i, bool active) {
     keys.consume(i);
     return;
   }
+  if (coverHold()) {
+    if (active && !keys.on[i ^ 1]) coverGo(i == 0 ? 100 : 0);
+    else coverStop();
+    return;
+  }
   if (coverMode()) {
     if (active && cover.moving()) {  // jeder Druck während der Fahrt stoppt sofort
       coverStop();
@@ -677,7 +687,7 @@ static void onGesture(uint8_t i, const char *ev) {
     queueEvent(i, ev);
     return;
   }
-  if (!inMulti(i)) return;  // schon beim Drücken erledigt
+  if (!inMulti(i) || coverHold()) return;  // schon beim Drücken erledigt
   if (coverMode()) {
     // Gleiche Bedienung wie in der xtreme-house-Integration: doppelt halb, dreifach 10-%-Schritt, lang fahren
     if (!strcmp(ev, "single")) {
@@ -695,8 +705,9 @@ static void onGesture(uint8_t i, const char *ev) {
 
 static void onHeld(uint8_t i, bool start) {
   if (!inLink(i) || !coverMode()) return;
-  if (!start) coverStop();
-  else coverGo(i == 0 ? 100 : 0);
+  if (!start) {
+    if (cfg.coverKeys != CK_TIPPEN) coverStop();
+  } else coverGo(i == 0 ? 100 : 0);
 }
 
 static void onKombi(uint8_t, uint8_t) {
@@ -707,14 +718,14 @@ static void onKombi(uint8_t, uint8_t) {
   if (!inLink(0) || !inLink(1) || (inMulti(0) && inMulti(1))) queueEvent(0, "kombi");
 }
 
-static void swapKeys(bool v);
+static void swapKeys(bool v, uint8_t mode);
 
 static void applyKeys() {
-  swapKeys(coverMode() && cfg.inSwap);
+  swapKeys(coverMode() && cfg.inSwap, cfg.coverKeys);
   for (uint8_t i = 0; i < NUM_IN; i++) {
     keys.enabled[i] = inEnabled(i);
     keys.taster[i] = inTaster(i);
-    keys.multi[i] = inMulti(i);
+    keys.multi[i] = inMulti(i) && !coverHold();
   }
   keys.holdMs = cfg.holdMs;
   keys.longRelease = cfg.longRelease;
@@ -765,9 +776,11 @@ static void IRAM_ATTR addSample(uint16_t in, uint32_t now) {
   }
 }
 
-// Taster tauschen: ein gerade gedrückter Taster löst dabei nichts aus. Eine laufende Fahrt stoppt, weil sein Loslassen sonst fehlen würde
-static void swapKeys(bool v) {
-  if (v == inSwapped) return;
+// Taster tauschen oder anders bedienen: ein gerade gedrückter Taster löst dabei nichts aus. Eine laufende Fahrt stoppt, weil sein Loslassen sonst fehlen würde
+static void swapKeys(bool v, uint8_t mode) {
+  static uint8_t modeNow = CK_BEIDES;
+  if (v == inSwapped && mode == modeNow) return;
+  modeNow = mode;
   if (cover.moving() || cover.calibrating()) allOff();
   noInterrupts();
   inSwapped = v;
@@ -970,6 +983,7 @@ static void publishEvents() {
 }
 
 static const char *PON_TEXT[] = {"Aus", "Ein", "Letzter Zustand"};
+static const char *CK_TEXT[] = {"Tippen und halten", "Nur tippen", "Nur halten"};
 static const char *IN_TEXT[] = {"Aus", "Schalter", "Rollladen 2 Taster", "Taster", "Taster mehrfach", "Rollladen 1 Taster"};
 
 static void publishSettings() {
@@ -977,6 +991,7 @@ static void publishSettings() {
   pub(gBase + "/power_on/state", PON_TEXT[cfg.powerOn]);
   pub(gBase + "/swap/state", cfg.swap ? "ON" : "OFF");
   pub(gBase + "/swap_in/state", cfg.inSwap ? "ON" : "OFF");
+  pub(gBase + "/cover_keys/state", CK_TEXT[cfg.coverKeys]);
   pub(gBase + "/cal/state", calText());
   pub(gBase + "/msg/state", statusText());
   pub(gBase + "/rl01/laufzeit/state", String(cfg.tOpen));
@@ -1111,6 +1126,7 @@ static void discCover() {
   ent("sensor", uid + "_cal_state", w, "\"name\":\"Einmessung\",\"icon\":\"mdi:ruler\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/cal/state\"", devOf(0));
   ent("switch", uid + "_swap", w, "\"name\":\"Richtung tauschen\",\"icon\":\"mdi:swap-vertical\",\"entity_category\":\"config\"," + topics(gBase + "/swap"), devOf(0));
   ent("switch", uid + "_swap_in", w, "\"name\":\"Taster tauschen\",\"icon\":\"mdi:swap-horizontal\",\"entity_category\":\"config\"," + topics(gBase + "/swap_in"), devOf(0));
+  ent("select", uid + "_keys", w, "\"name\":\"Taster Bedienung\",\"icon\":\"mdi:gesture-tap-hold\",\"entity_category\":\"config\",\"options\":[\"Tippen und halten\",\"Nur tippen\",\"Nur halten\"]," + topics(gBase + "/cover_keys"), devOf(0));
 }
 
 static void discMain() {
@@ -1196,7 +1212,7 @@ static void discoveryTick() {
 }
 
 // ---------------------------------------------------------------- Befehle
-enum Op : uint8_t { OP_SET, OP_GO, OP_STOP, OP_CAL, OP_CALSTOP, OP_SWAP, OP_SWAPIN, OP_MODE, OP_PON, OP_LINK, OP_ART, OP_HOLD, OP_LZ, OP_LZZ, OP_LZCH };
+enum Op : uint8_t { OP_SET, OP_GO, OP_STOP, OP_CAL, OP_CALSTOP, OP_SWAP, OP_SWAPIN, OP_COVERKEYS, OP_MODE, OP_PON, OP_LINK, OP_ART, OP_HOLD, OP_LZ, OP_LZZ, OP_LZCH };
 struct Cmd { Op op; uint8_t ch; long v; };
 
 static void coverSettings() {  // Einstellungen -> Rollladen
@@ -1238,6 +1254,7 @@ static void exec(const Cmd &c) {
       cover.pos = -1;
       break;
     case OP_SWAPIN: cfg.inSwap = c.v ? 1 : 0; break;
+    case OP_COVERKEYS: cfg.coverKeys = c.v; break;
     case OP_PON: cfg.powerOn = c.v; break;
     case OP_LINK: cfg.in[c.ch].link = c.v; dirtyIn[c.ch] = true; break;
     case OP_ART: cfg.in[c.ch].type = c.v; break;
@@ -1326,7 +1343,10 @@ static void onMessage(char *topic, byte *payload, unsigned int len) {
   else if (r == "calstop") exec({OP_CALSTOP, 0, 0});
   else if (r == "swap") exec({OP_SWAP, 0, p == "ON"});
   else if (r == "swap_in") exec({OP_SWAPIN, 0, p == "ON"});
-  else if (r == "mode") {
+  else if (r == "cover_keys") {
+    const int k = indexOf(CK_TEXT, 3, p);
+    if (k >= 0) exec({OP_COVERKEYS, 0, k});
+  } else if (r == "mode") {
     if (p == "Rollladen" || p == "2 Relais") exec({OP_MODE, 0, p == "Rollladen"});
   } else if (r == "power_on") {
     const int k = indexOf(PON_TEXT, 3, p);

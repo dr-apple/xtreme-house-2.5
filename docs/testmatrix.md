@@ -1,6 +1,6 @@
 # Testmatrix xtreme house 2.5
 
-172 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
+177 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
 **Stand 24.12.2026:** Alle 157 simulierbaren Fälle bestanden. 37 Fälle sind auch mit echten Tasten geprüft, 17 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
@@ -8,7 +8,7 @@
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
 - Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
 - D25 bis D28 sind mit 0.1.4 geprüft, D20 bis D24 mit 0.1.3, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
-- C56 bis C60 sind am 26.12.2026 mit 0.1.7 geprüft
+- C61 bis C65 sind am 26.12.2026 mit 0.1.8 geprüft, C56 bis C60 mit 0.1.7
 - C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
 | Geste | Erkennung |
@@ -133,6 +133,11 @@
 | C58 | Taster tauschen während der Fahrt oder bei gedrückter Taste | Stoppt, nichts fährt von selbst los | OK | offen |
 | C59 | Tausch nach Neustart und Update von 0.1.6 | Bleibt erhalten, nach dem Update „normal“ | OK | offen |
 | C60 | Von Rollladen auf 2 Relais und zurück | Eingangsarten für 2 Relais bleiben erhalten | OK | offen |
+| C61 | Bedienung „Tippen und halten“ | Tippen fährt ganz, halten bis zum Loslassen | OK | offen |
+| C62 | Bedienung „Nur tippen“ | Auch ein langer Druck fährt weiter, der nächste stoppt, doppelt 50 % | OK | offen |
+| C63 | Bedienung „Nur halten“, auch getauscht | Fährt sofort und nur bis zum Loslassen, die zweite Taste stoppt | OK | offen |
+| C64 | Bedienung bei gedrückter Taste umstellen | Stoppt, nichts fährt von selbst los | OK | offen |
+| C65 | Bedienung aus Home Assistant und nach Neustart | Übernommen und erhalten | OK | offen |
 
 Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis C40 und C54 gelten deshalb nur bis 0.1.6.
 

@@ -32,7 +32,7 @@ de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",a
  aktiv:"Aktiv",inaktiv:"Inaktiv",gekoppelt:"schaltet im Gerät",nurHa:"Home Assistant",
  eingTestTitel:"Eingänge testen",eingTestHinweis:"Knopf gedrückt halten simuliert einen Tastendruck, loslassen beendet ihn.",eingTestAlleLos:"Alle loslassen",
  geraet:"Verhalten und Schutz",pon:"Einschaltverhalten",letzter:"Letzter Zustand",ponHint:"Gilt nach einem Stromausfall. Rollläden, Summer, Zeitschalter und Türöffner laufen nie von selbst los.",maxp:"Höchste Leistung je Kanal (W)",maxt:"Höchste Temperatur (°C)",schutzHint:"Wird ein Wert überschritten, schaltet das Gerät beide Relais aus.",
- richtung:"Drehrichtung",tasten:"Taster",belegung:"Belegung",eingang:"Eingang",oeffnen:"Öffnen",schliessen:"Schließen",tastenHint:"Ein Druck fährt oder stoppt, doppelt fährt auf 50 %, dreifach ändert um 10 %, halten fährt bis zum Loslassen.",normal:"normal",vertauscht:"vertauscht",
+ richtung:"Drehrichtung",tasten:"Taster",belegung:"Belegung",eingang:"Eingang",oeffnen:"Öffnen",schliessen:"Schließen",bedienung:"Bedienung",bkArt:["Tippen und halten","Nur tippen","Nur halten"],bkHint:["Tippen fährt ganz oder stoppt, halten fährt bis zum Loslassen. Doppelt fährt auf 50 %, dreifach ändert um 10 %.","Tippen fährt ganz oder stoppt, auch bei längerem Druck. Doppelt fährt auf 50 %, dreifach ändert um 10 %.","Der Rollladen fährt nur, solange die Taste gedrückt ist."],normal:"normal",vertauscht:"vertauscht",
  sicherheit:"Sicherheit",newpass:"Neues Passwort",pwHint:"Mindestens 8 Zeichen. Zum Entfernen den Knopf darunter nutzen.",setpw:"Passwort setzen",clearpw:"Passwort entfernen",pwset:"Passwort gespeichert",pwclr:"Passwort entfernt",pwKurz:"Mindestens 8 Zeichen",
  werk:"Werkseinstellungen",werkHint:"Löscht alle Einstellungen, auch WLAN und MQTT, und den Energiezähler.",werkWarn:"Wirklich alle Einstellungen löschen? Das Gerät ist danach nur noch über sein Setup-Netz erreichbar.",
  offline:"Gerät nicht erreichbar"},
@@ -55,7 +55,7 @@ en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Of
  aktiv:"Active",inaktiv:"Inactive",gekoppelt:"switches in the device",nurHa:"Home Assistant",
  eingTestTitel:"Test inputs",eingTestHinweis:"Hold a button to simulate a press, release ends it.",eingTestAlleLos:"Release all",
  geraet:"Behaviour and protection",pon:"Power-on behaviour",letzter:"Last state",ponHint:"Applies after a power failure. Blinds, buzzers, timers and door openers never start on their own.",maxp:"Maximum power per channel (W)",maxt:"Maximum temperature (°C)",schutzHint:"If a value is exceeded, the device switches both relays off.",
- richtung:"Direction",tasten:"Buttons",belegung:"Assignment",eingang:"Input",oeffnen:"Open",schliessen:"Close",tastenHint:"One press moves or stops, double moves to 50 %, triple changes by 10 %, hold moves until released.",normal:"normal",vertauscht:"swapped",
+ richtung:"Direction",tasten:"Buttons",belegung:"Assignment",eingang:"Input",oeffnen:"Open",schliessen:"Close",bedienung:"Operation",bkArt:["Tap and hold","Tap only","Hold only"],bkHint:["A tap moves fully or stops, hold moves until released. Double moves to 50 %, triple changes by 10 %.","A tap moves fully or stops, even with a longer press. Double moves to 50 %, triple changes by 10 %.","The blind only moves while the button is pressed."],normal:"normal",vertauscht:"swapped",
  sicherheit:"Security",newpass:"New password",pwHint:"At least 8 characters. Use the button below to remove it.",setpw:"Set password",clearpw:"Remove password",pwset:"Password saved",pwclr:"Password removed",pwKurz:"At least 8 characters",
  werk:"Factory reset",werkHint:"Deletes all settings, including Wi-Fi and MQTT, and the energy counter.",werkWarn:"Really delete all settings? Afterwards the device is only reachable through its setup network.",
  offline:"Device not reachable"}
@@ -246,7 +246,7 @@ function drawKonfig(){
     var o=D.swapIn?1:0,ln=D.in[0].l;
     h+='</div></div><div class="section"><h2>'+t("tasten")+'</h2><div class="card"><div class="kv" style="margin-bottom:12px">'+[0,1].map(function(i){return '<div class="k">'+t("eingang")+' '+(i+1)+'</div><div class="v">'+esc(t(i===o?"oeffnen":"schliessen"))+'</div>';}).join("")+'</div>'+
       (ln?"":'<label>'+t("kopplung")+'</label>'+seg("link",0,0,[[1,t("kGeraet")],[0,t("kHa")]]))+
-      '<div class="fields">'+sel("belegung","swapIn",0,o,[[0,t("normal")],[1,t("vertauscht")]])+nmb("haltezeit","hold",0,D.hold,100,5000)+'</div><div class="hint">'+esc(t(ln?"tastenHint":"kHintAus"))+'</div></div></div>';
+      '<div class="fields">'+sel("belegung","swapIn",0,o,[[0,t("normal")],[1,t("vertauscht")]])+(ln?sel("bedienung","keys",0,D.keys,t("bkArt").map(function(x,i){return [i,x];})):"")+(ln&&D.keys===2?"":nmb("haltezeit","hold",0,D.hold,100,5000))+'</div><div class="hint">'+esc(ln?t("bkHint")[D.keys]:t("kHintAus"))+'</div></div></div>';
     $("kbody").innerHTML=h;
     return;
   }
@@ -308,14 +308,14 @@ document.addEventListener("change",function(e){
   }
   if(el.dataset.n){v=+v||0;if(el.min)v=Math.min(+el.max,Math.max(+el.min,v));}
   put(k,i,v);
-  if(k==="ch.g"||k==="in.g"||k==="swapIn")drawKonfig();
+  if(k==="ch.g"||k==="in.g"||k==="swapIn"||k==="keys")drawKonfig();
 });
 function save(btn,body){
   $(btn).disabled=true;
   api("POST","/api/config",body).then(function(){setBrand(D);toast(t("gespeichert"));}).catch(bad).then(function(){$(btn).disabled=false;});
 }
 function saveKonfig(){
-  var b={name:D.name,groom:D.groom,hold:D.hold,longRelease:D.longRelease,up:D.up,dn:D.dn,swap:D.swap,swapIn:D.swapIn,
+  var b={name:D.name,groom:D.groom,hold:D.hold,longRelease:D.longRelease,up:D.up,dn:D.dn,swap:D.swap,swapIn:D.swapIn,keys:D.keys,
     ch:D.ch.map(function(c){return {t:c.t,n:c.n,g:c.g,lz:c.lz,r:c.r};}),
     "in":D.in.map(function(c){return {t:c.t,n:c.n,tn:c.tn,g:c.g,r:c.r,l:c.l};})};
   save("saveK",b);

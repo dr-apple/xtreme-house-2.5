@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.7.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.8.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -80,9 +80,19 @@ In blind mode both relays are never on at the same time. When reversing, the dev
 
 ## Inputs
 
-**As a blind** the assignment is fixed from 0.1.7: input 1 is *open*, input 2 is *close*. One press moves or stops, double moves to 50 %, triple changes by 10 %, hold moves until released. If the buttons are wired the other way round, set *Assignment → swapped*, or *Taster tauschen* in Home Assistant. This does not change the motor direction.
+**As a blind** the assignment is fixed from 0.1.7: input 1 is *open*, input 2 is *close*. If the buttons are wired the other way round, set *Assignment → swapped*, or *Taster tauschen* in Home Assistant. This does not change the motor direction.
 
 ![Buttons in blind mode](docs/images/web-taster.jpg)
+
+*Operation* (from 0.1.8, *Taster Bedienung* in Home Assistant):
+
+| Operation | Tap | Hold |
+|---|---|---|
+| Tap and hold (default) | moves fully, the next press stops | moves until released |
+| Tap only | moves fully, the next press stops | same as tap |
+| Hold only | moves only while pressed | moves until released |
+
+Except with *Hold only*, double moves to 50 % and triple changes by 10 %.
 
 **With 2 relays** the type can be chosen for each input:
 
@@ -117,6 +127,7 @@ The device appears through MQTT discovery. It behaves like a relay module and an
 | `xh25_<id>/cal/set`, `…/calstop/set` | Start and cancel calibration |
 | `xh25_<id>/meas/state` | Measurements as JSON, see below |
 | `xh25_<id>/swap/set`, `…/swap_in/set` | Swap motor direction or buttons, `ON`/`OFF` |
+| `xh25_<id>/cover_keys/set` | `Tippen und halten` (tap and hold), `Nur tippen` (tap only), `Nur halten` (hold only) |
 | `xh25_<id>_in/ch01/state` | Input `ON`/`OFF` (when coupled only with 2 relays and "Taster mehrfach") |
 | `xh25_<id>_in/ch01/event/<gesture>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | All gestures as JSON |
