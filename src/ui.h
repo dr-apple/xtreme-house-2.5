@@ -11,7 +11,7 @@ static const char XH_P_DEVJS[] PROGMEM = R"HTML(
 var GW=[["Licht","Light"],["Heizlüfter","Fan heater"],["Elektrische Heizung","Electric heater"],["Ventilator","Fan"],["Steckdose","Socket"],["Pumpe","Pump"],["Rollladen","Blind"],["Frei","Free"],["Garagentor","Garage door"],["Ventil","Valve"],["Sirene","Siren"],["Lautsprecher","Speaker"],["Subwoofer","Subwoofer"],["Summer","Buzzer"],["Türöffner","Door opener"],["Leinwand","Projection screen"],["Zeitschalter","Timer"]];
 var GWI=GW.slice(0,16).concat([["Licht dimmen","Dimmable light"]]);
 function DEV_NAME(c){return c.ch&&c.ch[0]&&c.ch[0].n;}  // Name ohne eigenen Eintrag
-var DEV_VIEWS=["relais","status","einst"];
+var DEV_VIEWS=["relais","plan","status","einst"];
 var TXD={
 de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",aus:"Aus",an:"An",schalter:"Schalter",rollladen:"Rollladen",auf:"Auf",zu:"Zu",stopp:"Stopp",
  kanal:"Kanal",name:"Name",gewerk:"Gewerk",raum:"Raum",impuls:"Impuls (ms)",zeitAb:"Abschaltung nach (ms)",laufzeitAuf:"Laufzeit Auf (ms)",laufzeitZu:"Laufzeit Zu (ms)",

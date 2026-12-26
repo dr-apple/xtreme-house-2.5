@@ -127,6 +127,24 @@ static void configJson(JsonObject d, bool withNames) {
   }
 }
 
+// Zeitschaltuhr: next = [Schaltzeit, Tage ab heute], wd = heutiger Wochentag (0 = Montag)
+static void sendPlan(AsyncWebServerRequest *req) {
+  AUTH_OR_RETURN(req);
+  if (busyChecking(req)) return;
+  const time_t now = time(nullptr);
+  String s = xhPlanJson(plan);
+  s.remove(s.length() - 1);
+  s += "," + planInfo();
+  if (now > 1700000000) {
+    const int32_t lm = xhLocalMinute(now);
+    uint8_t days = 0;
+    const int i = xhPlanNext(plan, lm, days, planFits);
+    s += ",\"time\":" + String((uint32_t)now) + ",\"wd\":" + String(xhWeekday(lm));
+    if (i >= 0) s += ",\"next\":[" + String(i) + "," + String(days) + "]";
+  }
+  req->send(200, "application/json", s + "}");
+}
+
 static void sendConfig(AsyncWebServerRequest *req) {
   AUTH_OR_RETURN(req);
   if (busyChecking(req)) return;
@@ -251,6 +269,18 @@ static void applyConfig(AsyncWebServerRequest *req) {
   sendOk(req);
 }
 
+static void applyPlan(AsyncWebServerRequest *req) {
+  String body = takeBody(req);
+  AUTH_OR_RETURN(req);
+  if (busyChecking(req)) return;
+  DynamicJsonDocument d(3072);
+  XhPlan p = planNewPending ? planNew : plan;
+  if (deserializeJson(d, &body[0]) || !xhPlanParse(d.as<JsonObjectConst>(), p, NUM_CH)) return sendErr(req, 400, "plan");
+  planNew = p;
+  planNewPending = true;
+  sendOk(req);
+}
+
 static void applyNetJson(JsonObjectConst d) {
   auto wifi = [&](const char *ks, const char *kp, char *ssid, char *pass) {
     if (d.containsKey(ks)) {
@@ -333,6 +363,8 @@ static void applyExport(AsyncWebServerRequest *req) {
     }
     plain = jsonStr(d);
   }
+  plain.remove(plain.length() - 1);
+  plain += ",\"plan\":" + xhPlanJson(plan) + "}";
   const String head = String("{\"format\":\"") + EXPORT_FORMAT + "\",\"version\":1,\"encrypted\":";
   if (!secrets) {
     req->send(200, "application/json", head + "false,\"config\":" + plain + "}");
@@ -347,21 +379,22 @@ static void applyExport(AsyncWebServerRequest *req) {
 }
 
 static void applyImport(AsyncWebServerRequest *req) {
-  const String body = takeBody(req);
+  String body = takeBody(req);
   AUTH_OR_RETURN(req);
   if (busyChecking(req)) return;
   DynamicJsonDocument d(4096);
-  if (deserializeJson(d, body) || String(d["format"] | "") != EXPORT_FORMAT) return sendErr(req, 400, "format");
-  DynamicJsonDocument pd(3072);
+  if (deserializeJson(d, &body[0]) || String(d["format"] | "") != EXPORT_FORMAT) return sendErr(req, 400, "format");
+  DynamicJsonDocument pd(4608);
   JsonObjectConst root;
   if (d["encrypted"] | false) {
-    const size_t cap = 2600;
+    const size_t cap = 3600;
     uint8_t *buf = (uint8_t *)malloc(cap);
     size_t len = 0;
     if (!buf || !openConfig(d["pass"] | "", d["salt"] | "", d["iv"] | "", d["data"] | "", d["mac"] | "", buf, cap, len)) {
       free(buf);
       return sendErr(req, 403, "pass");
     }
+    body = String();  // Speicher frei machen, d wird ab hier nicht mehr gelesen
     const DeserializationError e = deserializeJson(pd, (const uint8_t *)buf, len);
     free(buf);
     if (e) return sendErr(req, 400, "data");
@@ -370,6 +403,12 @@ static void applyImport(AsyncWebServerRequest *req) {
     root = d["config"].as<JsonObjectConst>();
   }
   if (root.isNull()) return sendErr(req, 400, "data");
+  if (root.containsKey("plan")) {
+    XhPlan p = plan;
+    if (!xhPlanParse(root["plan"].as<JsonObjectConst>(), p, NUM_CH)) return sendErr(req, 400, "data");
+    planNew = p;
+    planNewPending = true;
+  }
   applyConfigJson(root);
   bool restart = false;
   if (root.containsKey("net")) {
@@ -407,6 +446,8 @@ static void setupWeb() {
     xhWifiScanSend(req);
   });
   server.on("/api/config", HTTP_POST, applyConfig, nullptr, bodyCollect);
+  server.on("/api/plan", HTTP_GET, sendPlan);
+  server.on("/api/plan", HTTP_POST, applyPlan, nullptr, bodyCollect);
   server.on("/api/network", HTTP_POST, applyNetwork, nullptr, bodyCollect);
   server.on("/api/password", HTTP_POST, applyPassword, nullptr, bodyCollect);
   server.on("/api/export", HTTP_POST, applyExport, nullptr, bodyCollect);

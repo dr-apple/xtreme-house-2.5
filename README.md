@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.8.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.9.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -15,6 +15,7 @@ Web interface, updates and backup come from [xtreme-house-core](https://github.c
 - **Automatic calibration**: measures the run times up and down on its own
 - **Power, current and consumption** (today, week, month, year and total) per channel, plus voltage
 - **2 inputs** as switch, button, multi-press button or blind button. They switch directly in the device, even without Wi-Fi, or only report to Home Assistant
+- **Timer** with 16 switching times per weekday, runs in the device even without Home Assistant, see [below](#timer)
 - **Protection** against overload and overheating, both limits adjustable
 - Same output types as the 16-channel relay, including pulse (buzzer) and timer
 - Position, relay state and energy counter survive restarts and power failures
@@ -56,6 +57,10 @@ Control with inputs and test buttons, power metering and calibration below, here
 Status and consumption:
 
 ![Status](docs/images/web-status.jpg)
+
+Schedule:
+
+![Schedule](docs/images/web-zeitplan.jpg)
 
 *Settings → Configuration*:
 
@@ -107,6 +112,16 @@ Input 1 belongs to relay 1, input 2 to relay 2. With *Controls: Home Assistant o
 
 The button on the device toggles relay 1, or moves and stops the blind.
 
+## Timer
+
+From 0.1.9 the *Schedule* tab holds up to 16 switching times. Each has a time, weekdays and an action: relay on or off, blind open, close or to a position. Single times or the whole timer can be paused.
+
+- The plan is stored in the device and runs without Home Assistant, MQTT and Wi-Fi. Daylight saving time is handled automatically
+- The time comes from the network. After a power failure the plan only switches again once the device has fetched it. Missed times are not caught up
+- Times that do not fit the operating mode stay stored and are skipped
+- During calibration and after a protective shutdown the plan switches nothing on
+- In Home Assistant: switch *Zeitschaltuhr* and sensor *Nächste Schaltung* (next switching). Editing the plan there needs the integration from 0.1.51
+
 ## Protection
 
 If a channel exceeds the configured power (default 2000 W) or the device exceeds the temperature (default 80 °C), both relays switch off. After an overload a new command is enough. After overheating everything stays locked until the device is 10 °C below the limit.
@@ -128,6 +143,9 @@ The device appears through MQTT discovery. It behaves like a relay module and an
 | `xh25_<id>/meas/state` | Measurements as JSON, see below |
 | `xh25_<id>/swap/set`, `…/swap_in/set` | Swap motor direction or buttons, `ON`/`OFF` |
 | `xh25_<id>/cover_keys/set` | `Tippen und halten` (tap and hold), `Nur tippen` (tap only), `Nur halten` (hold only) |
+| `xh25_<id>/plan/state`, `…/plan/set` | Schedule as JSON, see `week_plan.h` in xtreme-house-core |
+| `xh25_<id>/plan_on/set` | Timer `ON`/`OFF` |
+| `xh25_<id>/plan_next/state` | Next switching as text (German) |
 | `xh25_<id>_in/ch01/state` | Input `ON`/`OFF` (when coupled only with 2 relays and "Taster mehrfach") |
 | `xh25_<id>_in/ch01/event/<gesture>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | All gestures as JSON |
@@ -168,6 +186,7 @@ Periods change at midnight. The device needs the time from the router or the int
 | `/api/cover?a=open` | POST | `open`, `close`, `stop` or `pos` with `v=0…100` |
 | `/api/calibrate?a=start` | POST | Calibration `start` or `stop` |
 | `/api/input?ch=1&v=1` | POST | Simulate an input: `1`, `0`, `x` ends |
+| `/api/plan` | GET / POST | Schedule |
 | `/api/config`, `/api/network` | GET / POST, POST | Settings, Wi-Fi and MQTT |
 | `/api/export`, `/api/import` | POST | Backup |
 | `/api/update?md5=…` | POST | Upload firmware, the checksum is optional |

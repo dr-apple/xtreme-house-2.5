@@ -7,7 +7,7 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.8.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
+> **Stand 0.1.9.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
 
 ## Funktionen
 
@@ -15,6 +15,7 @@ Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://git
 - **Automatische Einmessung**: misst die Laufzeiten nach oben und unten selbst
 - **Leistung, Stromstärke und Verbrauch** (heute, Woche, Monat, Jahr und gesamt) je Kanal, dazu die Spannung
 - **2 Eingänge** als Schalter, Taster, Taster mehrfach oder Rollladentaster. Schalten direkt im Gerät, auch ohne WLAN, oder melden sich nur bei Home Assistant
+- **Zeitschaltuhr** mit 16 Schaltzeiten je Wochentag, läuft im Gerät auch ohne Home Assistant, siehe [unten](#zeitschaltuhr)
 - **Schutz** gegen Überlast und Übertemperatur, beide Grenzen einstellbar
 - Gewerke wie beim 16-Kanal-Relais, dazu Impuls (Summer) und Zeitschalter
 - Position, Relaiszustand und Energiezähler überstehen Neustart und Stromausfall
@@ -56,6 +57,10 @@ Steuerung mit Eingängen und Testknöpfen, darunter Strommessung und Einmessung,
 Status und Verbrauch:
 
 ![Status](docs/images/web-status.jpg)
+
+Zeitplan:
+
+![Zeitplan](docs/images/web-zeitplan.jpg)
 
 *Einstellungen → Konfiguration*:
 
@@ -107,6 +112,16 @@ Eingang 1 gehört zu Relais 1, Eingang 2 zu Relais 2. Mit *Schaltet: nur Home As
 
 Der Taster am Gerät schaltet Relais 1 bzw. fährt und stoppt den Rollladen.
 
+## Zeitschaltuhr
+
+Ab 0.1.9 gibt es den Reiter *Zeitplan* mit bis zu 16 Schaltzeiten. Jede hat eine Uhrzeit, Wochentage und eine Aktion: Relais an oder aus, Rollladen auf, zu oder auf eine Position. Einzelne Zeiten oder die ganze Zeitschaltuhr lassen sich pausieren.
+
+- Der Plan liegt im Gerät und läuft auch ohne Home Assistant, MQTT und WLAN. Sommer- und Winterzeit stellt es selbst um
+- Die Uhrzeit kommt aus dem Netz. Nach einem Stromausfall schaltet der Plan erst wieder, wenn das Gerät sie einmal geholt hat. Verpasstes holt es nicht nach
+- Zeiten, die nicht zur Betriebsart passen, bleiben gespeichert und werden übersprungen
+- Während der Einmessung und nach einer Schutzabschaltung schaltet der Plan nichts ein
+- In Home Assistant: Schalter *Zeitschaltuhr* und Sensor *Nächste Schaltung*. Bearbeiten lässt sich der Plan dort mit der Integration ab 0.1.51
+
 ## Schutz
 
 Überschreitet ein Kanal die eingestellte Leistung (Standard 2000 W) oder das Gerät die Temperatur (Standard 80 °C), gehen beide Relais aus. Nach Überlast genügt ein neuer Einschaltbefehl. Nach Übertemperatur bleibt alles gesperrt, bis das Gerät 10 °C unter der Grenze liegt.
@@ -128,6 +143,9 @@ Das Gerät erscheint über MQTT-Discovery. Es verhält sich wie ein Relais- und 
 | `xh25_<id>/meas/state` | Messwerte als JSON, siehe unten |
 | `xh25_<id>/swap/set`, `…/swap_in/set` | Drehrichtung bzw. Taster tauschen, `ON`/`OFF` |
 | `xh25_<id>/cover_keys/set` | `Tippen und halten`, `Nur tippen`, `Nur halten` |
+| `xh25_<id>/plan/state`, `…/plan/set` | Zeitplan als JSON, siehe `week_plan.h` in xtreme-house-core |
+| `xh25_<id>/plan_on/set` | Zeitschaltuhr `ON`/`OFF` |
+| `xh25_<id>/plan_next/state` | Nächste Schaltung als Text |
 | `xh25_<id>_in/ch01/state` | Eingang `ON`/`OFF` (gekoppelt nur bei 2 Relais mit „Taster mehrfach“) |
 | `xh25_<id>_in/ch01/event/<geste>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | alle Gesten als JSON |
@@ -168,6 +186,7 @@ Der Zeitraum wechselt um Mitternacht. Dafür braucht das Gerät die Uhrzeit vom 
 | `/api/cover?a=open` | POST | `open`, `close`, `stop` oder `pos` mit `v=0…100` |
 | `/api/calibrate?a=start` | POST | Einmessung `start` oder `stop` |
 | `/api/input?ch=1&v=1` | POST | Eingang simulieren: `1`, `0`, `x` beendet |
+| `/api/plan` | GET / POST | Zeitplan |
 | `/api/config`, `/api/network` | GET / POST, POST | Einstellungen, WLAN und MQTT |
 | `/api/export`, `/api/import` | POST | Sicherung |
 | `/api/update?md5=…` | POST | Firmware hochladen, die Prüfsumme ist optional |

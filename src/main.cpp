@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.8"
+#define FW_VERSION "0.1.9"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -43,6 +43,7 @@
 #include <device_ip.h>
 #include <device_button.h>
 #include <wifi_scan.h>
+#include <week_plan.h>
 
 static const char *MODEL = "2.5 Relais und Rollladen";
 static const char *EXPORT_FORMAT = "xh25-config";
@@ -118,14 +119,18 @@ struct NetCfg {
 };
 static const uint32_t SET_MAGIC = 0x58483235;  // "XH25"
 static const uint32_t NET_MAGIC = 0x4E455431;  // "NET1"
-static const int SET_OFF = 0, NET_OFF = 800, AUTH_OFF = 1300, EEPROM_SIZE = 1536;
+static const int SET_OFF = 0, NET_OFF = 800, AUTH_OFF = 1300, PLAN_OFF = 1360, EEPROM_SIZE = 1536;
 static_assert(sizeof(Settings) <= 800, "Einstellungen zu groß");
 static_assert(sizeof(NetCfg) <= 500, "Netz-Einstellungen zu groß");
+static_assert(AUTH_OFF + sizeof(XhWebAuth) <= PLAN_OFF && PLAN_OFF + sizeof(XhPlan) <= EEPROM_SIZE, "Zeitplan passt nicht");
 
 static Settings cfg, cfgNew;
 static bool cfgNewPending = false;
 static NetCfg net;
 static XhWebAuth auth;
+static XhPlan plan, planNew;  // Zeitschaltuhr
+static bool planNewPending = false, dirtyPlan = false;
+static XhPlanClock planClock;
 
 static const uint32_t LZ_MIN_MS = 100, LZ_MAX_MS = 3600000UL;
 static uint32_t clampU(long v, long lo, long hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -237,6 +242,8 @@ static void loadAll() {
   if (!net.mqttPort) net.mqttPort = 1883;
   EEPROM.get(AUTH_OFF, auth);
   if (auth.enabled != 1) auth.enabled = 0;  // frisches EEPROM ist 0xFF
+  EEPROM.get(PLAN_OFF, plan);
+  xhPlanCheck(plan, NUM_CH);
 }
 
 // ---------------------------------------------------------------- Zustand
@@ -1136,6 +1143,8 @@ static void discMain() {
   ent("sensor", gBase + "_rssi", true, sensorBody("WLAN-Signal", "rssi", "dBm", "signal_strength", "measurement", 0, true), dev);
   ent("sensor", gBase + "_msg", true, "\"name\":\"Meldung\",\"icon\":\"mdi:shield-check\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/msg/state\"", dev);
   ent("select", gBase + "_mode", true, "\"name\":\"Betriebsart\",\"icon\":\"mdi:cog-transfer\",\"entity_category\":\"config\",\"options\":[\"2 Relais\",\"Rollladen\"]," + topics(gBase + "/mode"), dev);
+  ent("switch", gBase + "_plan", true, "\"name\":\"Zeitschaltuhr\",\"icon\":\"mdi:calendar-clock\",\"entity_category\":\"config\"," + topics(gBase + "/plan_on"), dev);
+  ent("sensor", gBase + "_plan_next", true, "\"name\":\"Nächste Schaltung\",\"icon\":\"mdi:clock-outline\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/plan_next/state\"", dev);
   ent("select", gBase + "_power_on", true, "\"name\":\"Einschaltverhalten\",\"icon\":\"mdi:power-settings\",\"entity_category\":\"config\",\"options\":[\"Aus\",\"Ein\",\"Letzter Zustand\"]," + topics(gBase + "/power_on"), dev);
 }
 
@@ -1204,11 +1213,51 @@ static void discoveryTick() {
       haLayout = layoutNow();
       publishFwState();
       publishSettings();
+      dirtyPlan = true;
       publishMeas();
       for (uint8_t i = 0; i < NUM_CH; i++) dirtyOut[i] = dirtyIn[i] = true;
       cover.changed = true;
       pub(availTopic(), "online");  // zuletzt, damit HA die Zustände schon kennt
   }
+}
+
+// ---------------------------------------------------------------- Zeitschaltuhr
+// Passt die Schaltzeit zur jetzigen Betriebsart? Sonst bleibt sie gespeichert und wird übersprungen
+static bool planFits(const XhSlot &s) {
+  if (coverMode()) return s.ch == 1 && (s.act == XP_OPEN || s.act == XP_CLOSE || s.act == XP_POS);
+  return s.act <= XP_ON && isSwitchLike(s.ch - 1);
+}
+static String planWhat(const XhSlot &s) {
+  if (s.act == XP_POS) return "auf " + String(xhSlotVal(s)) + " %";
+  if (coverMode()) return s.act == XP_OPEN ? "Auf" : "Zu";
+  return devName(s.ch - 1) + (s.act == XP_ON ? " An" : " Aus");
+}
+// Was sich planen lässt, für Weboberfläche und Home Assistant
+static String planInfo() {
+  String s = "\"max\":" + String(XH_PLAN_MAX) + ",\"ch\":[";
+  if (coverMode()) {
+    s += "{\"c\":1,\"n\":\"" + devName(0) + "\",\"a\":[\"open\",\"close\",\"pos\"]}";
+  } else {
+    bool first = true;
+    for (uint8_t i = 0; i < NUM_CH; i++) {
+      if (!isSwitchLike(i)) continue;
+      s += String(first ? "" : ",") + "{\"c\":" + (i + 1) + ",\"n\":\"" + devName(i) + "\",\"a\":[\"on\",\"off\"]}";
+      first = false;
+    }
+  }
+  return s + "]";
+}
+static void publishPlan() {
+  pub(gBase + "/plan/info", "{" + planInfo() + "}");
+  pub(gBase + "/plan/state", xhPlanJson(plan));
+  pub(gBase + "/plan_on/state", plan.on ? "ON" : "OFF");
+}
+static void setPlan(const XhPlan &p) {
+  dirtyPlan = true;  // auch ohne Änderung melden, Home Assistant wartet auf die Bestätigung
+  if (!memcmp(&plan, &p, sizeof(plan))) return;
+  plan = p;
+  EEPROM.put(PLAN_OFF, plan);
+  EEPROM.commit();
 }
 
 // ---------------------------------------------------------------- Befehle
@@ -1273,6 +1322,39 @@ static void exec(const Cmd &c) {
   if (c.op == OP_MODE || c.op == OP_ART) pubStep = 1;
 }
 
+// Eine fällige Schaltzeit. Die Zeitschaltuhr hebt keine Schutzabschaltung auf und stört keine Einmessung
+static void planFire(const XhSlot &s) {
+  if (!planFits(s) || cover.calibrating() || (prot != PROT_OK && s.act != XP_OFF)) return;
+  switch (s.act) {
+    case XP_OFF: case XP_ON: exec({OP_SET, (uint8_t)(s.ch - 1), s.act == XP_ON}); break;
+    case XP_OPEN: exec({OP_GO, 0, 100}); break;
+    case XP_CLOSE: exec({OP_GO, 0, 0}); break;
+    case XP_POS: exec({OP_GO, 0, xhSlotVal(s)}); break;
+  }
+}
+static void planTick() {
+  static uint32_t at = 0;
+  static String shown;
+  if (planNewPending) {
+    planNewPending = false;
+    setPlan(planNew);
+  }
+  const bool dirty = dirtyPlan && mqtt.connected() && !pubStep;
+  if (!dirty && millis() - at < 1000) return;
+  at = millis();
+  const time_t now = time(nullptr);
+  planClock.tick(plan, now, planFire);
+  if (!mqtt.connected() || pubStep) return;
+  if (dirty) {
+    dirtyPlan = false;
+    publishPlan();
+  }
+  const String next = xhPlanNextText(plan, now, planFits, planWhat);
+  if (!dirty && next == shown) return;
+  shown = next;
+  pub(gBase + "/plan_next/state", next);
+}
+
 // Befehle aus der Weboberfläche: ausgeführt werden sie in loop()
 static Cmd cmdq[8];
 static volatile uint8_t cmdHead = 0, cmdCnt = 0;
@@ -1329,7 +1411,17 @@ static void onMessage(char *topic, byte *payload, unsigned int len) {
     }
     return;
   }
-  if (r == "rl01") {
+  if (r == "plan") {
+    XhPlan np = plan;
+    DynamicJsonDocument d(3072);
+    if (!deserializeJson(d, p) && xhPlanParse(d.as<JsonObjectConst>(), np, NUM_CH)) setPlan(np);
+    else dirtyPlan = true;  // abgelehnt: den gültigen Stand noch einmal melden
+  } else if (r == "plan_on") {
+    if (p != "ON" && p != "OFF") return;
+    XhPlan np = plan;
+    np.on = p == "ON";
+    setPlan(np);
+  } else if (r == "rl01") {
     if (p == "OPEN") exec({OP_GO, 0, 100});
     else if (p == "CLOSE") exec({OP_GO, 0, 0});
     else if (p == "STOP") exec({OP_STOP, 0, 0});
@@ -1537,6 +1629,7 @@ void loop() {
   scanInputs();
   buttonTick();
   runCmds();
+  planTick();
   measureTick();
   const uint32_t now = millis();
   coverTick();

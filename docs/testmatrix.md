@@ -1,6 +1,6 @@
 # Testmatrix xtreme house 2.5
 
-177 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
+189 Testfälle: Relais, Rollladen, Eingänge, Schutz, System, Home Assistant und Zeitschaltuhr.
 
 **Stand 24.12.2026:** Alle 157 simulierbaren Fälle bestanden. 37 Fälle sind auch mit echten Tasten geprüft, 17 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
@@ -8,6 +8,7 @@
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
 - Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
 - D25 bis D28 sind mit 0.1.4 geprüft, D20 bis D24 mit 0.1.3, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
+- Teil H (Zeitschaltuhr) ist am 26.12.2026 mit 0.1.9 geprüft
 - C61 bis C65 sind am 26.12.2026 mit 0.1.8 geprüft, C56 bis C60 mit 0.1.7
 - C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
@@ -230,6 +231,23 @@ Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis 
 | G08 | WLAN fällt aus | Tasten schalten weiter, danach neu verbunden | offen |
 | G09 | Echte Last an beiden Kanälen | Leistung und Energie stimmen | offen |
 | G10 | Echter Rollladenmotor | Einmessung, Positionen und Endlagen stimmen | offen |
+
+## H. Zeitschaltuhr
+
+| Nr | Test | Erwartet | Ergebnis |
+|---|---|---|---|
+| H01 | 16 Schaltzeiten speichern, eine 17. anlegen | 16 gespeichert und sortiert, 17 abgelehnt | OK |
+| H02 | Ungültige Pläne über Web und MQTT | Abgelehnt, der Plan bleibt | OK |
+| H03 | Rollladen zur geplanten Minute auf 60 % | Fährt 0,8 s nach der vollen Minute, Position stimmt | OK |
+| H04 | Pausierte Zeit und anderer Wochentag zur selben Minute | Schalten nicht | OK |
+| H05 | 2 Relais: Relais 2 zur geplanten Minute an | Schaltet ein | OK |
+| H06 | Betriebsart wechseln | Unpassende Zeiten bleiben gespeichert und werden übersprungen | OK |
+| H07 | Schalter „Zeitschaltuhr“ und Sensor „Nächste Schaltung“ in Home Assistant | Pausiert und zeigt die nächste Zeit | OK |
+| H08 | Neustart und Update | Plan bleibt | OK |
+| H09 | Sicherung mit vollem Plan, offen und verschlüsselt | Plan kommt zurück, alte Sicherungen lassen ihn stehen | OK |
+| H10 | Reiter „Zeitplan“: anlegen, ändern, speichern, pausieren | Kommt im Gerät an | OK |
+| H11 | Zeitumstellung, Neustart in der Schaltminute, Uhr springt | Jede Zeit genau einmal | OK, am Rechner |
+| H12 | Stromausfall ohne WLAN danach | Schaltet erst wieder mit Uhrzeit | OK, am Rechner |
 
 ## Gefundene Fehler
 
