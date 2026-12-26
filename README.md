@@ -120,7 +120,7 @@ From 0.1.9 the *Schedule* tab holds up to 16 switching times. Each has a time, w
 - The time comes from the network. After a power failure the plan only switches again once the device has fetched it. Missed times are not caught up
 - Times that do not fit the operating mode stay stored and are skipped
 - During calibration and after a protective shutdown the plan switches nothing on
-- In Home Assistant: switch *Zeitschaltuhr* and sensor *Nächste Schaltung* (next switching). Editing the plan there needs the integration from 0.1.51
+- In Home Assistant: switch *Zeitschaltuhr* and sensor *Nächste Schaltung* (next switching). Editing the plan there needs the integration from 0.1.53: open the device → *Visit*
 
 ## Protection
 

@@ -120,7 +120,7 @@ Ab 0.1.9 gibt es den Reiter *Zeitplan* mit bis zu 16 Schaltzeiten. Jede hat eine
 - Die Uhrzeit kommt aus dem Netz. Nach einem Stromausfall schaltet der Plan erst wieder, wenn das Gerät sie einmal geholt hat. Verpasstes holt es nicht nach
 - Zeiten, die nicht zur Betriebsart passen, bleiben gespeichert und werden übersprungen
 - Während der Einmessung und nach einer Schutzabschaltung schaltet der Plan nichts ein
-- In Home Assistant: Schalter *Zeitschaltuhr* und Sensor *Nächste Schaltung*. Bearbeiten lässt sich der Plan dort mit der Integration ab 0.1.51
+- In Home Assistant: Schalter *Zeitschaltuhr* und Sensor *Nächste Schaltung*. Bearbeiten lässt sich der Plan dort mit der Integration ab 0.1.53: Gerät öffnen → *Besuchen*
 
 ## Schutz
 
