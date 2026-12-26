@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.5.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.6.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -49,13 +49,9 @@ Saved settings are kept. Later updates run through the web interface, or through
 
 ## Web interface
 
-Control, here as a blind with calibration:
+Control with inputs and test buttons, power metering and calibration below, here as a blind:
 
 ![Control](docs/images/web-steuerung.jpg)
-
-Inputs with test buttons:
-
-![Inputs](docs/images/web-eingaenge.jpg)
 
 Status and consumption:
 
@@ -68,9 +64,11 @@ Status and consumption:
 ## First start
 
 1. Without Wi-Fi the device opens the open setup network `XH25-Setup` (no password) after 30 s. It switches off as soon as Wi-Fi is connected.
-2. Open `http://192.168.4.1` and enter Wi-Fi and MQTT under *Settings → Network*.
+2. Open `http://192.168.4.1` and enter Wi-Fi and MQTT under *Settings → Network*. *Search Wi-Fi* lists the networks nearby, tap one to take over its name (from 0.1.6).
 
 **Reset Wi-Fi:** switch the power off and on five times in a row (less than 10 s each). Only the Wi-Fi credentials are deleted.
+
+**Update check before 0.1.6:** GitHub changed its certificate on 26 December 2026. Older versions report `http -1` since then. Upload the new firmware file once under *Settings → Firmware*, or install the update in Home Assistant.
 
 ## Calibrating the blind
 

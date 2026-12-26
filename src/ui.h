@@ -10,7 +10,8 @@ static const char XH_P_LOGO[] PROGMEM = R"HTML(<img class="logo" alt="" src="dat
 static const char XH_P_DEVJS[] PROGMEM = R"HTML(
 var GW=[["Licht","Light"],["Heizlüfter","Fan heater"],["Elektrische Heizung","Electric heater"],["Ventilator","Fan"],["Steckdose","Socket"],["Pumpe","Pump"],["Rollladen","Blind"],["Frei","Free"],["Garagentor","Garage door"],["Ventil","Valve"],["Sirene","Siren"],["Lautsprecher","Speaker"],["Subwoofer","Subwoofer"],["Summer","Buzzer"],["Türöffner","Door opener"],["Leinwand","Projection screen"],["Zeitschalter","Timer"]];
 var GWI=GW.slice(0,16).concat([["Licht dimmen","Dimmable light"]]);
-var DEV_VIEWS=["relais","eing","status","einst"];
+function DEV_NAME(c){return c.ch&&c.ch[0]&&c.ch[0].n;}  // Name ohne eigenen Eintrag
+var DEV_VIEWS=["relais","status","einst"];
 var TXD={
 de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",aus:"Aus",an:"An",schalter:"Schalter",rollladen:"Rollladen",auf:"Auf",zu:"Zu",stopp:"Stopp",
  kanal:"Kanal",name:"Name",gewerk:"Gewerk",raum:"Raum",impuls:"Impuls (ms)",zeitAb:"Abschaltung nach (ms)",laufzeitAuf:"Laufzeit Auf (ms)",laufzeitZu:"Laufzeit Zu (ms)",
@@ -21,7 +22,7 @@ de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",a
  setupHinweis:"Kein WLAN verbunden. Das Gerät ist im offenen Setup-Netz „XH25-Setup“ erreichbar (ohne Passwort).",
  version:"Version",ip:"IP-Adresse",wlanStatus:"WLAN",mqttStatus:"MQTT",verbunden:"Verbunden",getrennt:"Getrennt",betrieb:"Betriebszeit",speicher:"Freier Speicher",neustartGrund:"Letzter Neustart",signal:"Signal",setupNetz:"Setup-Netz",ja:"Ja",nein:"Nein",
  unbekannt:"unbekannt",fahrtAuf:"fährt auf",fahrtZu:"fährt zu",
- leistung:"Leistung",strom:"Stromstärke",heute:"Heute",woche:"Woche",monat:"Monat",jahr:"Jahr",gesamt:"Gesamt",spannung:"Spannung",temperatur:"Temperatur",meldung:"Meldung",verbrauch:"Verbrauch",alles:"Alles in Ordnung",
+ leistung:"Leistung",strom:"Stromstärke",heute:"Heute",woche:"Woche",monat:"Monat",jahr:"Jahr",gesamt:"Gesamt",spannung:"Spannung",temperatur:"Temperatur",meldung:"Meldung",verbrauch:"Verbrauch",messung:"Strommessung",alles:"Alles in Ordnung",
  einmessen:"Rollladen einmessen",einmHint:"Fährt ganz zu, dann ganz auf und wieder ganz zu. Die Endlagen erkennt das Gerät daran, dass der Motor abschaltet. Jeder Tastendruck bricht ab.",einmWarn:"Der Rollladen fährt jetzt mehrmals ganz auf und zu. Ist der Weg frei?",einmStart:"Einmessen starten",einmStop:"Abbrechen",
  eingemessen:"Eingemessen",nichtEingemessen:"Noch nicht eingemessen",hoch:"hoch",runter:"runter",
  cal:["","1/3 fährt nach unten","2/3 misst nach oben","3/3 misst nach unten","Fertig","Abgebrochen","Messchip antwortet nicht","Kein Motor erkannt","Kein Endanschlag erkannt","Schutz ist aktiv"],
@@ -44,7 +45,7 @@ en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Of
  setupHinweis:"No Wi-Fi connected. The device is reachable in the open setup network “XH25-Setup” (no password).",
  version:"Version",ip:"IP address",wlanStatus:"Wi-Fi",mqttStatus:"MQTT",verbunden:"Connected",getrennt:"Disconnected",betrieb:"Uptime",speicher:"Free memory",neustartGrund:"Last restart",signal:"Signal",setupNetz:"Setup network",ja:"Yes",nein:"No",
  unbekannt:"unknown",fahrtAuf:"opening",fahrtZu:"closing",
- leistung:"Power",strom:"Current",heute:"Today",woche:"Week",monat:"Month",jahr:"Year",gesamt:"Total",spannung:"Voltage",temperatur:"Temperature",meldung:"Message",verbrauch:"Consumption",alles:"Everything is fine",
+ leistung:"Power",strom:"Current",heute:"Today",woche:"Week",monat:"Month",jahr:"Year",gesamt:"Total",spannung:"Voltage",temperatur:"Temperature",meldung:"Message",verbrauch:"Consumption",messung:"Power metering",alles:"Everything is fine",
  einmessen:"Calibrate blind",einmHint:"Closes fully, opens fully and closes again. The device detects the end positions when the motor switches off. Any button press cancels.",einmWarn:"The blind will now open and close fully several times. Is the way clear?",einmStart:"Start calibration",einmStop:"Cancel",
  eingemessen:"Calibrated",nichtEingemessen:"Not calibrated yet",hoch:"up",runter:"down",
  cal:["","1/3 closing","2/3 measuring up","3/3 measuring down","Done","Cancelled","Metering chip does not respond","No motor detected","No end stop detected","Protection is active"],
@@ -60,13 +61,14 @@ en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Of
  offline:"Device not reachable"}
 };
 
+// Zwei Karten nebeneinander über die ganze Breite, eine allein füllt sie, schmal untereinander
+var GRID='<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">';
 var D=null, cfgMOwn=false, tstHeld=0, posDrag=0;
 function gn(list,g){var e=list[g];return e?(LANG==="en"?e[1]:e[0]):"?";}
 function num(v,n){return Number(v||0).toFixed(n).replace(".",LANG==="en"?".":",");}
 function kv(k,v){return '<div class="k">'+esc(t(k))+'</div><div class="v">'+v+'</div>';}
 function devRender(v){
   if(v==="relais")renderRelais();
-  else if(v==="eing")renderEing();
   else renderStatus();
 }
 function poll(id,url,ms,draw){
@@ -78,7 +80,6 @@ function poll(id,url,ms,draw){
   };
   load();setTimer(load,ms);
 }
-function brand(){api("GET","/api/config").then(function(c){setBrand(c.name);}).catch(function(){});}
 
 // ---------- Steuerung
 var AR={open:'<path d="M12 19V5M5 12l7-7 7 7"/>',close:'<path d="M12 5v14M5 12l7 7 7-7"/>'};
@@ -88,16 +89,21 @@ function energyKv(c){
   K.forEach(function(k){var v=0;c.forEach(function(x){v+=x[k[0]];});h+=kv(k[1],num(v,3)+" kWh");});
   return h;
 }
-function meterKv(p,a,c,ok){
-  return '<div class="kv" style="margin-top:10px">'+kv("leistung",ok?num(p,1)+" W":"–")+kv("strom",ok?num(a,2)+" A":"–")+energyKv(c)+'</div>';
+function meterCard(n,p,a,c,ok){
+  return '<div class="card"><h3>'+esc(n)+'</h3><div class="kv" style="margin-top:6px">'+kv("leistung",ok?num(p,1)+" W":"–")+kv("strom",ok?num(a,2)+" A":"–")+energyKv(c)+'</div></div>';
 }
 function renderRelais(){
-  $("view").innerHTML='<h1>'+t("relais")+'</h1><div id="rbody"></div>';
-  brand();
-  poll("rbody","/api/state",2000,function(s){
+  // Die Testknöpfe stehen außerhalb der Teile, die laufend neu gezeichnet werden
+  $("view").innerHTML='<h1>'+t("relais")+'</h1><div id="rbody"></div>'+
+    '<div class="section"><h2>'+t("eing")+'</h2><div id="ebody"></div><div class="card" style="margin-top:12px"><h3>'+esc(t("eingTestTitel"))+'</h3><p class="hint">'+esc(t("eingTestHinweis"))+'</p>'+
+    '<div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:10px"><button class="btn sec tst" data-in="1" type="button">1</button><button class="btn sec tst" data-in="2" type="button">2</button></div>'+
+    '<div class="btns" style="margin-top:12px;grid-template-columns:1fr"><button class="btn bad" id="tstAll" type="button">'+esc(t("eingTestAlleLos"))+'</button></div></div></div>'+
+    '<div id="mbody"></div>';
+  poll("rbody","/api/state",1000,function(s){
+    drawEing(s);
     if(posDrag&&Date.now()-posDrag<4000)return;  // Schieber wird gerade bewegt
     var sys=s.sys,m=s.m,html=(sys.ap?'<div class="banner">'+esc(t("setupHinweis"))+'</div>':"")+(m.prot?'<div class="banner">'+esc(m.msg)+'</div>':"");
-    var cards="";
+    var cards="",mess="";
     s.ch.forEach(function(c,i){
       var n=i+1,head='<div style="flex:1;min-width:0"><h3>'+esc(c.n)+'</h3><div class="kind">'+esc(gn(GW,c.g))+' · '+t("kanal")+' '+n+'</div></div>';
       if(c.rl){
@@ -106,24 +112,37 @@ function renderRelais(){
         cards+='<div class="card"><div class="row">'+head+'<div class="state">'+esc(st)+'</div></div>'+
           '<div class="bar-pos"><i style="width:'+(pos===null?0:pos)+'%"></i></div>'+
           '<div class="btns"><button class="btn" data-act="cover" data-a="open">'+arrow("open")+t("auf")+'</button><button class="btn sec" data-act="cover" data-a="stop">'+t("stopp")+'</button><button class="btn" data-act="cover" data-a="close">'+arrow("close")+t("zu")+'</button></div>'+
-          '<div class="ch"><div class="ctl"><input type="range" id="cpos" min="0" max="100" step="5" value="'+(pos===null?0:pos)+'" aria-label="Position"><div class="pct">'+(pos===null?"–":pos+" %")+'</div></div></div>'+
-          meterKv(s.ch[0].p+s.ch[1].p,Math.max(s.ch[0].a,s.ch[1].a),s.ch,m.ok)+'</div>';
+          '<div class="ch" style="padding-bottom:0"><div class="ctl"><input type="range" id="cpos" min="0" max="100" step="5" value="'+(pos===null?0:pos)+'" aria-label="Position"><div class="pct">'+(pos===null?"–":pos+" %")+'</div></div></div></div>';
+        mess+=meterCard(c.n,s.ch[0].p+s.ch[1].p,Math.max(s.ch[0].a,s.ch[1].a),s.ch,m.ok);
       }else if(c.sw){
         cards+='<div class="card"><div class="row">'+head+
           '<button class="switch" role="switch" aria-checked="'+(c.on?"true":"false")+'" data-act="relay" data-ch="'+n+'" data-v="'+(c.on?0:1)+'" aria-label="'+esc(c.n)+'"></button></div>'+
-          '<div class="state" style="margin-top:10px">'+(c.on?t("an"):t("aus"))+'</div>'+meterKv(c.p,c.a,[c],m.ok)+'</div>';
+          '<div class="state" style="margin-top:10px">'+(c.on?t("an"):t("aus"))+'</div></div>';
+        mess+=meterCard(c.n,c.p,c.a,[c],m.ok);
       }
     });
-    html+=cards?'<div class="grid">'+cards+'</div>':'<div class="empty">'+esc(t("keineKanaele"))+'</div>';
+    html+=cards?GRID+cards+'</div>':'<div class="empty">'+esc(t("keineKanaele"))+'</div>';
+    $("rbody").innerHTML=html;
+    html=mess?'<div class="section"><h2>'+t("messung")+'</h2>'+GRID+mess+'</div></div>':"";
     if(s.cover){
       var w=s.cover,res=w.done?t("eingemessen")+": "+t("hoch")+" "+num(w.up/1000,1)+" s, "+t("runter")+" "+num(w.dn/1000,1)+" s":t("nichtEingemessen");
       if(w.cal)res=t("cal")[w.cal]+(w.cal>=4&&w.done?" · "+res:"");
       html+='<div class="section"><h2>'+t("einmessen")+'</h2><div class="card stack"><div class="hint">'+esc(t("einmHint"))+'</div><div class="state">'+esc(res)+'</div>'+
-        '<div class="btns">'+(w.calr?'<button class="btn bad" data-act="cal" data-a="stop">'+t("einmStop")+'</button>':'<button class="btn" data-act="cal" data-a="start">'+t("einmStart")+'</button>')+'</div></div></div>';
+        '<div class="btns" style="grid-template-columns:1fr">'+(w.calr?'<button class="btn bad" data-act="cal" data-a="stop">'+t("einmStop")+'</button>':'<button class="btn" data-act="cal" data-a="start">'+t("einmStart")+'</button>')+'</div></div></div>';
     }
     html+='<div class="hint" style="margin-top:16px;text-align:center">'+esc(sys.ip)+' · v'+esc(sys.v)+'</div>';
-    $("rbody").innerHTML=html;
+    $("mbody").innerHTML=html;
   });
+}
+function drawEing(s){
+  var h="";
+  s.in.forEach(function(c,i){
+    if(!c.en)return;
+    var kind=c.occ?t("zuEingang"):c.t===1?t("schalter"):(c.t===2||c.t===5)?t("rollladen"):t("taster");
+    h+='<div class="card"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(c.n)+'</h3><div class="kind">'+esc(gn(GWI,c.g))+' · '+t("kanal")+' '+(i+1)+' · '+esc(kind)+' · '+esc(t(c.l?"gekoppelt":"nurHa"))+'</div></div>'+
+      '<div class="state'+(c.on?' on':'')+'">'+esc(t(c.on?"aktiv":"inaktiv"))+'</div></div></div>';
+  });
+  $("ebody").innerHTML=h?GRID+h+'</div>':'<div class="empty">'+esc(t("keineEing"))+'</div>';
 }
 function bad(){toast(t("fehler"));}
 document.addEventListener("click",function(e){
@@ -142,23 +161,7 @@ document.addEventListener("input",function(e){
   posDrag=Date.now();e.target.nextElementSibling.textContent=e.target.value+" %";
 });
 
-// ---------- Eingänge
-function renderEing(){
-  $("view").innerHTML='<h1>'+t("eing")+'</h1><div id="ebody"></div><div class="card" style="margin-top:14px"><h3>'+esc(t("eingTestTitel"))+'</h3><p class="hint">'+esc(t("eingTestHinweis"))+'</p>'+
-    '<div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:10px"><button class="btn sec tst" data-in="1" type="button">1</button><button class="btn sec tst" data-in="2" type="button">2</button></div>'+
-    '<div class="btns" style="margin-top:8px"><button class="btn bad" id="tstAll" type="button">'+esc(t("eingTestAlleLos"))+'</button></div></div>';
-  brand();
-  poll("ebody","/api/state",1000,function(s){
-    var h="";
-    s.in.forEach(function(c,i){
-      if(!c.en)return;
-      var kind=c.occ?t("zuEingang"):c.t===1?t("schalter"):(c.t===2||c.t===5)?t("rollladen"):t("taster");
-      h+='<div class="card"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(c.n)+'</h3><div class="kind">'+esc(gn(GWI,c.g))+' · '+t("kanal")+' '+(i+1)+' · '+esc(kind)+' · '+esc(t(c.l?"gekoppelt":"nurHa"))+'</div></div>'+
-        '<div class="state'+(c.on?' on':'')+'">'+esc(t(c.on?"aktiv":"inaktiv"))+'</div></div></div>';
-    });
-    $("ebody").innerHTML=h?'<div class="grid">'+h+'</div>':'<div class="empty">'+esc(t("keineEing"))+'</div>';
-  });
-}
+// ---------- Testknöpfe der Eingänge
 function tstSend(n,v){return api("POST","/api/input?ch="+n+"&v="+v).catch(function(){});}
 document.addEventListener("pointerdown",function(e){
   var b=e.target.closest&&e.target.closest(".tst");
@@ -295,7 +298,7 @@ document.addEventListener("change",function(e){
 });
 function save(btn,body){
   $(btn).disabled=true;
-  api("POST","/api/config",body).then(function(){setBrand(D.name);toast(t("gespeichert"));}).catch(bad).then(function(){$(btn).disabled=false;});
+  api("POST","/api/config",body).then(function(){setBrand(D);toast(t("gespeichert"));}).catch(bad).then(function(){$(btn).disabled=false;});
 }
 function saveKonfig(){
   var b={name:D.name,groom:D.groom,hold:D.hold,longRelease:D.longRelease,up:D.up,dn:D.dn,swap:D.swap,
@@ -308,7 +311,7 @@ function drawNetz(){
   var f=function(id,l,v,x){return '<div><label for="'+id+'">'+t(l)+'</label><input id="'+id+'" value="'+esc(v)+'" autocomplete="off" autocapitalize="off"'+(x||"")+'></div>';};
   var p=function(id,l,has){return '<div><label for="'+id+'">'+t(l)+'</label><input id="'+id+'" type="password" placeholder="'+pw(has)+'" autocomplete="new-password"></div>';};
   var s=function(l,c){return '<div class="section"><h2>'+t(l)+'</h2><div class="card"><div class="fields">'+c+'</div></div></div>';};
-  $("nbody").innerHTML=s("wlan1",f("ssid1","ssid",n.ssid1)+p("pass1","passwort",n.hasPass1))+s("wlan2",f("ssid2","ssid",n.ssid2)+p("pass2","passwort",n.hasPass2))+
+  $("nbody").innerHTML=s("wlan1",f("ssid1","ssid",n.ssid1)+p("pass1","passwort",n.hasPass1)+wlanSuche("ssid1","pass1"))+s("wlan2",f("ssid2","ssid",n.ssid2)+p("pass2","passwort",n.hasPass2)+wlanSuche("ssid2","pass2"))+
     s("mqtt",f("host","host",n.host)+f("port","port",n.port,' type="number" min="1" max="65535"')+f("user","benutzer",n.user)+p("mpass","mqttPass",n.hasMqttPass));
 }
 function saveNetz(){

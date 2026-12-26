@@ -397,6 +397,11 @@ static void setupWeb() {
   });
   server.on("/api/state", HTTP_GET, sendState);
   server.on("/api/config", HTTP_GET, sendConfig);
+  server.on("/api/wifi", HTTP_GET, [](AsyncWebServerRequest *req) {
+    AUTH_OR_RETURN(req);
+    if (busyChecking(req)) return;
+    xhWifiScanSend(req);
+  });
   server.on("/api/config", HTTP_POST, applyConfig, nullptr, bodyCollect);
   server.on("/api/network", HTTP_POST, applyNetwork, nullptr, bodyCollect);
   server.on("/api/password", HTTP_POST, applyPassword, nullptr, bodyCollect);

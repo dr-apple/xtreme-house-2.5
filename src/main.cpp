@@ -35,13 +35,14 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.5"
+#define FW_VERSION "0.1.6"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
 #include <web_update.h>
 #include <device_ip.h>
 #include <device_button.h>
+#include <wifi_scan.h>
 
 static const char *MODEL = "2.5 Relais und Rollladen";
 static const char *EXPORT_FORMAT = "xh25-config";
@@ -1361,7 +1362,7 @@ static void wifiTick() {
     WiFi.softAP(AP_SSID);  // offen, nur solange kein WLAN verbunden ist
     apOn = true;
   }
-  wifiJoin.tick(millis(), apOn ? 30000 : 5000);  // im Setup-Netz seltener, die Suche stört dessen Verbindung
+  if (!xhWifiScanBusy()) wifiJoin.tick(millis(), apOn ? 30000 : 5000);  // im Setup-Netz seltener, die Suche stört dessen Verbindung
 }
 
 static void mqttTick() {
@@ -1513,6 +1514,7 @@ void loop() {
   applyPending();
   ledTick();
   wifiTick();
+  xhWifiScanTick(wifiJoin.state != WifiJoin::SCAN);
   timeTick();
   MDNS.update();
   mqttTick();

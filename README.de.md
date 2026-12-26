@@ -7,7 +7,7 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.5.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
+> **Stand 0.1.6.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
 
 ## Funktionen
 
@@ -49,13 +49,9 @@ Die gespeicherten Einstellungen bleiben erhalten. Spätere Updates laufen über 
 
 ## Weboberfläche
 
-Steuerung, hier als Rollladen mit Einmessung:
+Steuerung mit Eingängen und Testknöpfen, darunter Strommessung und Einmessung, hier als Rollladen:
 
 ![Steuerung](docs/images/web-steuerung.jpg)
-
-Eingänge mit Testknöpfen:
-
-![Eingänge](docs/images/web-eingaenge.jpg)
 
 Status und Verbrauch:
 
@@ -68,9 +64,11 @@ Status und Verbrauch:
 ## Erste Inbetriebnahme
 
 1. Ohne WLAN öffnet das Gerät nach 30 s das offene Setup-Netz `XH25-Setup` (ohne Passwort). Es schaltet sich ab, sobald ein WLAN verbunden ist.
-2. `http://192.168.4.1` öffnen und unter *Einstellungen → Netzwerk* WLAN und MQTT eintragen.
+2. `http://192.168.4.1` öffnen und unter *Einstellungen → Netzwerk* WLAN und MQTT eintragen. *WLAN suchen* zeigt die Netze in der Nähe, antippen übernimmt den Namen (ab 0.1.6).
 
 **WLAN zurücksetzen:** Fünfmal kurz hintereinander den Strom aus- und einschalten (jeweils unter 10 s). Nur die WLAN-Daten werden gelöscht.
+
+**Update-Prüfung vor 0.1.6:** GitHub hat am 26.12.2026 das Zertifikat gewechselt. Ältere Versionen melden beim Prüfen seitdem `http -1`. Dann einmal die neue Firmware-Datei unter *Einstellungen → Firmware* hochladen oder das Update in Home Assistant installieren.
 
 ## Rollladen einmessen
 
