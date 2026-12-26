@@ -268,6 +268,7 @@ static bool inOcc(uint8_t i) { return i == 1 && inType(0) == IN_ROLL2; }
 static bool inEnabled(uint8_t i) { return inOcc(i) || inType(i) != IN_AUS; }
 static bool inTaster(uint8_t i) { return inOcc(i) || inType(i) >= IN_ROLL2; }
 static bool inMulti(uint8_t i) {
+  if (coverMode()) return true;  // Öffnen und Schließen kennen beide alle Gesten
   if (inOcc(i)) return false;
   const uint8_t t = inType(i), g = inGewerk(i);
   return t == IN_ROLL2 || t == IN_MEHR || t == IN_ROLL1 ||
@@ -728,7 +729,6 @@ static volatile TestPulse pulse;
 static uint8_t IRAM_ATTR readInputs(uint32_t now) {
   const uint32_t g = GPI;
   uint8_t in = ((g >> 13) & 1) | (((g >> 5) & 1) << 1);
-  if (inSwapped) in = ((in & 1) << 1) | (in >> 1);  // ab hier ist Kanal 1 immer Öffnen
   for (uint8_t i = 0; i < NUM_IN; i++)
     if (simSet[i]) in = simVal[i] ? (in | (1 << i)) : (in & ~(1 << i));
   if (pulse.n && (int32_t)(now - pulse.start) >= 0) {
@@ -741,6 +741,7 @@ static uint8_t IRAM_ATTR readInputs(uint32_t now) {
     if (k >= pulse.n) pulse.n = 0;
     else if (t < pulse.on) in |= 1 << pulse.ch;
   }
+  if (inSwapped) in = ((in & 1) << 1) | (in >> 1);  // danach ist Kanal 1 immer Öffnen
   return in;
 }
 

@@ -8,6 +8,7 @@
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
 - Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
 - D25 bis D28 sind mit 0.1.4 geprüft, D20 bis D24 mit 0.1.3, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
+- C56 bis C60 sind am 26.12.2026 mit 0.1.7 geprüft
 - C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
 | Geste | Erkennung |
@@ -127,11 +128,11 @@
 | C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
 | C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
 | C55 | 2 Relais, Taster mehrfach gekoppelt, lang mit Dimmen in Home Assistant | Lampe dimmt bis zum Loslassen, Relais bleibt | OK | OK |
-| C56 | Rollladen 0.1.7: Eingänge | Fest Öffnen und Schließen, keine Eingangsart mehr | offen | offen |
-| C57 | Rollladen, Taster tauschen (Web und Home Assistant) | Eingang 1 schließt, Eingang 2 öffnet, Drehrichtung bleibt | offen | offen |
-| C58 | Taster tauschen während der Fahrt oder bei gedrückter Taste | Stoppt, nichts fährt von selbst los | offen | offen |
-| C59 | Tausch nach Neustart und Update von 0.1.6 | Bleibt erhalten, nach dem Update „normal“ | offen | offen |
-| C60 | Von Rollladen auf 2 Relais und zurück | Eingangsarten für 2 Relais bleiben erhalten | offen | offen |
+| C56 | Rollladen 0.1.7: Eingänge | Fest Öffnen und Schließen, keine Eingangsart mehr | OK | offen |
+| C57 | Rollladen, Taster tauschen (Web und Home Assistant) | Eingang 1 schließt, Eingang 2 öffnet, Drehrichtung bleibt | OK | offen |
+| C58 | Taster tauschen während der Fahrt oder bei gedrückter Taste | Stoppt, nichts fährt von selbst los | OK | offen |
+| C59 | Tausch nach Neustart und Update von 0.1.6 | Bleibt erhalten, nach dem Update „normal“ | OK | offen |
+| C60 | Von Rollladen auf 2 Relais und zurück | Eingangsarten für 2 Relais bleiben erhalten | OK | offen |
 
 Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis C40 und C54 gelten deshalb nur bis 0.1.6.
 
@@ -233,5 +234,6 @@ Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis 
 | 2 Relais mit „Taster mehrfach“: Halten dimmt die Lampe in Home Assistant nicht | C55 | Der Tastenzustand gekoppelter Eingänge wurde immer als „aus“ gemeldet, erst mit echter Taste aufgefallen | Behoben in 0.1.2 |
 | Integration fragt bei den Ausgängen nach einer Taster-Zuordnung, bei den Eingängen gäbe es eine zweite Firmware-Anzeige | Einrichtung | Das Gerät meldet sich als zwei Teile, die Integration trennte sie nicht | Behoben in Integration 0.1.44 |
 | Eingangsart umgestellt: Testlampe 1 ging von selbst an | F15 | Doppel- und Dreifach-Taste verschwinden dabei aus Home Assistant, die Automation wertete das als Druck | Behoben in Integration 0.1.45, nachgetestet |
+| 2 Taster als Rollladen: „Schließen“ kannte doppelt, dreifach und halten nicht, sondern fuhr sofort ganz zu | C57 | Der zweite Taster des Paars galt als einfacher Taster | Behoben in 0.1.7 |
 
 Einmal kam eine Kombi über Home Assistant erst nach 13 s an (F05). Bei 8 Wiederholungen reagierte sie sofort, die Ursache ist nicht geklärt.
