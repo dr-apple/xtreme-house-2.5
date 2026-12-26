@@ -7,7 +7,7 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.9.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
+> **Stand 0.1.10.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
 
 ## Funktionen
 
@@ -16,6 +16,7 @@ Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://git
 - **Leistung, Stromstärke und Verbrauch** (heute, Woche, Monat, Jahr und gesamt) je Kanal, dazu die Spannung
 - **2 Eingänge** als Schalter, Taster, Taster mehrfach oder Rollladentaster. Schalten direkt im Gerät, auch ohne WLAN, oder melden sich nur bei Home Assistant
 - **Zeitschaltuhr** mit 16 Schaltzeiten je Wochentag, läuft im Gerät auch ohne Home Assistant, siehe [unten](#zeitschaltuhr)
+- **Ventile** schließen nach einer festen Höchstzeit von selbst (ab 0.1.10), siehe [unten](#ventile)
 - **Schutz** gegen Überlast und Übertemperatur, beide Grenzen einstellbar
 - Gewerke wie beim 16-Kanal-Relais, dazu Impuls (Summer) und Zeitschalter
 - Position, Relaiszustand und Energiezähler überstehen Neustart und Stromausfall
@@ -121,6 +122,20 @@ Ab 0.1.9 gibt es den Reiter *Zeitplan* mit bis zu 16 Schaltzeiten. Jede hat eine
 - Zeiten, die nicht zur Betriebsart passen, bleiben gespeichert und werden übersprungen
 - Während der Einmessung und nach einer Schutzabschaltung schaltet der Plan nichts ein
 - In Home Assistant: Schalter *Zeitschaltuhr* und Sensor *Nächste Schaltung*. Bearbeiten lässt sich der Plan dort mit der Integration ab 0.1.53: Gerät öffnen → *Besuchen*
+
+## Ventile
+
+Ab 0.1.10. Ein Relais mit dem Gewerk *Ventil* schließt spätestens nach der eingestellten Zeit, 1 bis 1440 Minuten, voreingestellt sind 30. Den Wert änderst du in der Konfiguration oder in Home Assistant (*Maximale Öffnungszeit*).
+
+![Ventil](docs/images/web-ventil.jpg)
+
+- Die Abschaltung läuft im Gerät und braucht weder WLAN noch MQTT, Home Assistant oder die Uhrzeit
+- Die Zeit zählt ab dem Öffnen, egal ob über Taster, Zeitplan oder Home Assistant. Ein weiterer Befehl zum Öffnen verlängert sie nicht
+- Nach einem Neustart oder Stromausfall bleibt das Ventil zu, auch mit *Einschaltverhalten → An* oder *Letzter Zustand*
+
+**Achtung beim Update:** Vorhandene Ventile schließen ab 0.1.10 nach 30 Minuten. Soll ein Relais unbegrenzt an bleiben, wähle das Gewerk *Frei*.
+
+Gegen ein klemmendes Relais oder Ventil hilft die Abschaltung nicht. Nimm für Wasser ein stromlos geschlossenes Ventil und zusätzlich einen Wassersensor.
 
 ## Schutz
 

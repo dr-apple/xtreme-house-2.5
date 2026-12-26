@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.9"
+#define FW_VERSION "0.1.10"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -44,6 +44,7 @@
 #include <device_button.h>
 #include <wifi_scan.h>
 #include <week_plan.h>
+#include <Ticker.h>
 
 static const char *MODEL = "2.5 Relais und Rollladen";
 static const char *EXPORT_FORMAT = "xh25-config";
@@ -72,7 +73,7 @@ static const Gewerk GEW_OUT[] = {
     {"mdi:timer-outline", ""},
 };
 static const uint8_t NUM_GEW = sizeof(GEW_OUT) / sizeof(GEW_OUT[0]);
-static const uint8_t G_ROLLLADEN = 6, G_FREI = 7, G_SUMMER = 13, G_TUER = 14, G_ZEIT = 16, G_DIMM = 16;
+static const uint8_t G_ROLLLADEN = 6, G_FREI = 7, G_VENTIL = 9, G_SUMMER = 13, G_TUER = 14, G_ZEIT = 16, G_DIMM = 16;
 
 enum : uint8_t { TYPE_AUS = 0, TYPE_SCHALTER = 1, TYPE_ROLLLADEN = 2 };
 // Eingänge wie beim 16-Kanal-Eingang: 2 = Rollladen mit 2 Tastern, 3 = Taster, 4 = Taster mehrfach, 5 = Rollladen mit 1 Taster
@@ -119,10 +120,20 @@ struct NetCfg {
 };
 static const uint32_t SET_MAGIC = 0x58483235;  // "XH25"
 static const uint32_t NET_MAGIC = 0x4E455431;  // "NET1"
-static const int SET_OFF = 0, NET_OFF = 800, AUTH_OFF = 1300, PLAN_OFF = 1360, EEPROM_SIZE = 1536;
+static const int SET_OFF = 0, NET_OFF = 800, AUTH_OFF = 1300, PLAN_OFF = 1360, VENT_OFF = 1464, EEPROM_SIZE = 1536;
 static_assert(sizeof(Settings) <= 800, "Einstellungen zu groß");
 static_assert(sizeof(NetCfg) <= 500, "Netz-Einstellungen zu groß");
-static_assert(AUTH_OFF + sizeof(XhWebAuth) <= PLAN_OFF && PLAN_OFF + sizeof(XhPlan) <= EEPROM_SIZE, "Zeitplan passt nicht");
+static_assert(AUTH_OFF + sizeof(XhWebAuth) <= PLAN_OFF && PLAN_OFF + sizeof(XhPlan) <= VENT_OFF, "Zeitplan passt nicht");
+
+// Maximale Öffnungszeit der Ventile in Minuten
+static const uint32_t VENT_MAGIC = 0x564E5431;  // "VNT1"
+static const uint16_t VENT_MAX_MIN = 1440, VENT_DEFAULT_MIN = 30;
+struct VentCfg {
+  uint32_t magic;
+  uint16_t min[NUM_CH];
+};
+static_assert(VENT_OFF + sizeof(VentCfg) <= EEPROM_SIZE, "Ventilzeiten passen nicht");
+static VentCfg vent, ventNew;
 
 static Settings cfg, cfgNew;
 static bool cfgNewPending = false;
@@ -214,6 +225,10 @@ static void saveSettings() {
   EEPROM.put(SET_OFF, cfg);
   EEPROM.commit();
 }
+static void saveVent() {
+  EEPROM.put(VENT_OFF, vent);
+  EEPROM.commit();
+}
 static void saveNet() {
   net.magic = NET_MAGIC;
   EEPROM.put(NET_OFF, net);
@@ -244,6 +259,11 @@ static void loadAll() {
   if (auth.enabled != 1) auth.enabled = 0;  // frisches EEPROM ist 0xFF
   EEPROM.get(PLAN_OFF, plan);
   xhPlanCheck(plan, NUM_CH);
+  EEPROM.get(VENT_OFF, vent);
+  const bool ventOk = vent.magic == VENT_MAGIC;
+  vent.magic = VENT_MAGIC;
+  for (uint8_t i = 0; i < NUM_CH; i++)
+    if (!ventOk || vent.min[i] < 1 || vent.min[i] > VENT_MAX_MIN) vent.min[i] = VENT_DEFAULT_MIN;
 }
 
 // ---------------------------------------------------------------- Zustand
@@ -271,6 +291,7 @@ static bool isSwitchLike(uint8_t i) { return !coverMode() && cfg.out[i].type == 
 static bool isTimed(uint8_t i) {
   return isSwitchLike(i) && (cfg.out[i].gewerk == G_SUMMER || cfg.out[i].gewerk == G_ZEIT);
 }
+static bool isValve(uint8_t i) { return isSwitchLike(i) && cfg.out[i].gewerk == G_VENTIL; }
 // Als Rollladen sind die Eingänge fest vorgegeben: Kanal 1 öffnet, Kanal 2 schließt. Die Einstellungen für 2 Relais bleiben erhalten
 static uint8_t inType(uint8_t i) { return coverMode() ? (i ? IN_TASTER : IN_ROLL2) : cfg.in[i].type; }
 static uint8_t inGewerk(uint8_t i) { return coverMode() ? G_ROLLLADEN : cfg.in[i].gewerk; }
@@ -292,11 +313,34 @@ static bool coverHold() { return coverMode() && inLink(0) && cfg.coverKeys == CK
 enum : uint8_t { PROT_OK = 0, PROT_LOAD = 1, PROT_HOT = 2 };
 static uint8_t prot = PROT_OK;
 
+static uint32_t valveSince[NUM_CH];
+static bool valveOpen[NUM_CH];  // Öffnung wird überwacht
+
 static void relayRaw(uint8_t i, bool on) {
   if (outOn[i] == on) return;
+  valveOpen[i] = on && isValve(i);
+  valveSince[i] = millis();
   digitalWrite(PIN_RELAY[i], on ? HIGH : LOW);
   outOn[i] = on;
   dirtyOut[i] = true;
+}
+
+// Ventile schließen spätestens nach der maximalen Öffnungszeit. Läuft über einen Ticker und nicht über loop(): ein
+// hängender MQTT-Server hält loop() mehrere Sekunden auf, das Ventil muss trotzdem pünktlich schließen. Die Zeit zählt
+// ab dem Öffnen, ein weiteres "Auf" verlängert sie nicht. Uhrzeit, WLAN und Home Assistant werden nicht gebraucht.
+static Ticker valveTicker;
+static uint32_t valveLimitMs(uint8_t i) { return vent.min[i] * 60000UL; }
+static void valveGuard() {
+  for (uint8_t i = 0; i < NUM_CH; i++) {
+    if (!outOn[i] || !isValve(i)) continue;
+    if (!valveOpen[i]) {  // Gewerk bei eingeschaltetem Ausgang auf Ventil gestellt
+      valveOpen[i] = true;
+      valveSince[i] = millis();
+    } else if (millis() - valveSince[i] >= valveLimitMs(i)) {
+      relayRaw(i, false);
+      logDirty = true;
+    }
+  }
 }
 
 static void coverRelays(bool r1, bool r2) {
@@ -1005,6 +1049,8 @@ static void publishSettings() {
   pub(gBase + "/rl01/laufzeit_zu/state", String(cfg.tClose));
   pub(gIn + "/hold/state", String(cfg.holdMs));
   for (uint8_t i = 0; i < NUM_CH; i++) pub(gBase + "/" + two("ch", i) + "/laufzeit/state", String(cfg.out[i].lz));
+  for (uint8_t i = 0; i < NUM_CH; i++)
+    if (isValve(i)) pub(gBase + "/" + two("ch", i) + "/max/state", String(vent.min[i]));
   for (uint8_t i = 0; i < NUM_IN; i++) {
     pub(gIn + "/" + two("ch", i) + "/link/state", inLink(i) ? "ON" : "OFF");
     pub(gIn + "/" + two("ch", i) + "/art/state", IN_TEXT[inOcc(i) ? IN_ROLL2 : inType(i)]);
@@ -1116,6 +1162,14 @@ static void discOut(uint8_t i) {
       devOf(i));
 }
 
+static void discVent(uint8_t i) {
+  const String id = two("ch", i);
+  ent("number", gBase + "_" + id + "_max", isValve(i),
+      "\"name\":\"Maximale Öffnungszeit\",\"icon\":\"mdi:timer-lock-outline\"," + topics(gBase + "/" + id + "/max") + ",\"min\":1,\"max\":" + VENT_MAX_MIN +
+          ",\"step\":1,\"unit_of_measurement\":\"min\",\"mode\":\"box\",\"entity_category\":\"config\"",
+      devOf(i));
+}
+
 static void discCover() {
   const String uid = gBase + "_rl01", topic = gBase + "/rl01";
   const Gewerk &g = GEW_OUT[cfg.out[0].gewerk];
@@ -1196,8 +1250,8 @@ static void discoveryTick() {
   switch (pubStep++) {
     case 1: discFw(); break;
     case 2: discMain(); break;
-    case 3: discOut(0); break;
-    case 4: discOut(1); break;
+    case 3: discOut(0); discVent(0); break;
+    case 4: discOut(1); discVent(1); break;
     case 5: discCover(); break;
     case 6: discMeter(0, false); break;
     case 7: discMeter(1, false); break;
@@ -1261,7 +1315,7 @@ static void setPlan(const XhPlan &p) {
 }
 
 // ---------------------------------------------------------------- Befehle
-enum Op : uint8_t { OP_SET, OP_GO, OP_STOP, OP_CAL, OP_CALSTOP, OP_SWAP, OP_SWAPIN, OP_COVERKEYS, OP_MODE, OP_PON, OP_LINK, OP_ART, OP_HOLD, OP_LZ, OP_LZZ, OP_LZCH };
+enum Op : uint8_t { OP_SET, OP_GO, OP_STOP, OP_CAL, OP_CALSTOP, OP_SWAP, OP_SWAPIN, OP_COVERKEYS, OP_MODE, OP_PON, OP_LINK, OP_ART, OP_HOLD, OP_LZ, OP_LZZ, OP_LZCH, OP_VENT };
 struct Cmd { Op op; uint8_t ch; long v; };
 
 static void coverSettings() {  // Einstellungen -> Rollladen
@@ -1280,6 +1334,11 @@ static void exec(const Cmd &c) {
       if (mayTurnOn()) cover.startCal(millis(), meter.ok);
       else cover.cal = CAL_BLOCKED;
       logDirty = dirtySet = true;
+      return;
+    case OP_VENT:
+      vent.min[c.ch] = clampU(c.v, 1, VENT_MAX_MIN);
+      saveVent();
+      dirtySet = true;
       return;
     case OP_CALSTOP: allOff(); dirtySet = true; return;
     default: break;
@@ -1448,6 +1507,7 @@ static void onMessage(char *topic, byte *payload, unsigned int len) {
     if (ch < 0 || ch >= NUM_CH) return;
     if (r.length() == 4 && (p == "ON" || p == "OFF")) exec({OP_SET, (uint8_t)ch, p == "ON"});
     else if (r.endsWith("/laufzeit") && isNum) exec({OP_LZCH, (uint8_t)ch, p.toInt()});
+    else if (r.endsWith("/max") && isNum && p.toInt() > 0) exec({OP_VENT, (uint8_t)ch, p.toInt()});
   }
 }
 
@@ -1567,11 +1627,13 @@ void setup() {
   coverSettings();
   loadLog();
 
-  // Einschaltverhalten. Rollladen, Impulse und Türöffner laufen nach einem Neustart nie von selbst los
+  // Einschaltverhalten. Rollladen, Ventile, Impulse und Türöffner laufen nach einem Neustart nie von selbst los
   for (uint8_t i = 0; i < NUM_CH; i++) {
-    if (!isSwitchLike(i) || isTimed(i) || cfg.out[i].gewerk == G_TUER) continue;
+    if (!isSwitchLike(i) || isTimed(i) || isValve(i) || cfg.out[i].gewerk == G_TUER) continue;
     if (cfg.powerOn == PON_EIN || (cfg.powerOn == PON_LETZTER && ((recLast.relays >> i) & 1))) relayRaw(i, true);
   }
+
+  valveTicker.attach_ms(250, valveGuard);
 
   if (bootCount() >= 5) {
     memset(net.ssid1, 0, sizeof(net.ssid1));

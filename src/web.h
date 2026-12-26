@@ -57,6 +57,10 @@ static void sendState(AsyncWebServerRequest *req) {
     o["sum"] = isTimed(i);
     o["sw"] = isSwitchLike(i);
     o["on"] = outOn[i];
+    if (outOn[i] && valveOpen[i]) {  // Sekunden bis zum Schließen
+      const uint32_t el = millis() - valveSince[i], lim = valveLimitMs(i);
+      o["left"] = el < lim ? (lim - el + 999) / 1000 : 0;
+    }
     o["p"] = roundf(meter.p[i] * 10) / 10;
     o["a"] = roundf(meter.a[i] * 100) / 100;
     o["e"] = eTotal[i] / 1000;
@@ -113,6 +117,7 @@ static void configJson(JsonObject d, bool withNames) {
     o["n"] = cfg.out[i].name;
     o["g"] = cfg.out[i].gewerk;
     o["lz"] = cfg.out[i].lz;
+    o["vm"] = vent.min[i];
     o["r"] = cfg.out[i].room;
   }
   JsonArray in = d.createNestedArray("in");
@@ -188,6 +193,7 @@ static void jsonName(JsonVariantConst v, char *dst, size_t n) {
 // Fehlende Felder bleiben unverändert
 static void applyConfigJson(JsonObjectConst d) {
   cfgNew = cfg;
+  ventNew = vent;
   Settings &s = cfgNew;
   jsonName(d["name"], s.gname, sizeof(s.gname));
   jsonName(d["groom"], s.groom, sizeof(s.groom));
@@ -207,6 +213,7 @@ static void applyConfigJson(JsonObjectConst d) {
   uint8_t i = 0;
   for (JsonObjectConst o : d["ch"].as<JsonArrayConst>()) {
     if (i >= NUM_CH) break;
+    if (o["vm"].is<float>()) ventNew.min[i] = clampU(o["vm"].as<int>(), 1, VENT_MAX_MIN);
     OutCfg &c = s.out[i++];
     if (o.containsKey("t")) c.type = clampU(o["t"].as<long>(), 0, 2);
     if (o.containsKey("g")) c.gewerk = clampU(o["g"].as<long>(), 0, NUM_GEW - 1);
@@ -233,10 +240,15 @@ static void applyConfigJson(JsonObjectConst d) {
 static void applyPending() {
   if (!cfgNewPending) return;
   cfgNewPending = false;
+  if (memcmp(&vent, &ventNew, sizeof(vent))) {
+    vent = ventNew;
+    saveVent();
+    dirtySet = true;
+  }
   if (!memcmp(&cfg, &cfgNew, sizeof(cfg))) return;
   bool outputs = false;
   for (uint8_t i = 0; i < NUM_CH; i++)
-    outputs |= cfg.out[i].type != cfgNew.out[i].type || (cfg.out[i].gewerk != cfgNew.out[i].gewerk && (isTimed(i) || timedUntil[i]));
+    outputs |= cfg.out[i].type != cfgNew.out[i].type || (cfg.out[i].gewerk != cfgNew.out[i].gewerk && (isTimed(i) || timedUntil[i] || valveOpen[i]));
   const bool cov = coverMode();
   if (outputs) allOff();
   if (cov && cfg.swap != cfgNew.swap) {

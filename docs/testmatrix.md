@@ -9,6 +9,7 @@
 - Teil D lief mit dem Testbau `sim`: Last, Motor und Temperatur sind dort simuliert
 - D25 bis D28 sind mit 0.1.4 geprüft, D20 bis D24 mit 0.1.3, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
 - Teil H (Zeitschaltuhr) ist am 26.12.2026 mit 0.1.9 geprüft
+- Teil I (Ventile) ist am 26.12.2026 mit 0.1.10 geprüft
 - C61 bis C65 sind am 26.12.2026 mit 0.1.8 geprüft, C56 bis C60 mit 0.1.7
 - C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
@@ -248,6 +249,20 @@ Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis 
 | H10 | Reiter „Zeitplan“: anlegen, ändern, speichern, pausieren | Kommt im Gerät an | OK |
 | H11 | Zeitumstellung, Neustart in der Schaltminute, Uhr springt | Jede Zeit genau einmal | OK, am Rechner |
 | H12 | Stromausfall ohne WLAN danach | Schaltet erst wieder mit Uhrzeit | OK, am Rechner |
+
+## I. Ventile
+
+| Nr | Test | Erwartet | Ergebnis |
+|---|---|---|---|
+| I01 | Höchstzeit 1 min, Ventil öffnen | Schließt nach 60 s | OK |
+| I02 | Während der Zeit erneut öffnen | Zeit verlängert sich nicht | OK |
+| I03 | MQTT-Server nicht erreichbar | Schließt trotzdem nach 60 s | OK |
+| I04 | Neustart mit Einschaltverhalten „An“ | Ventil bleibt zu, das andere Relais geht an | OK |
+| I05 | Gewerk bei offenem Ventil ändern | Ventil schließt | OK |
+| I06 | Öffnen und Höchstzeit ändern aus Home Assistant | Kommt an, Home Assistant zeigt das Schließen | OK |
+| I07 | Sicherung verschlüsselt zurückspielen | Höchstzeit kommt zurück | OK |
+| I08 | Öffnen über den Taster am Eingang | Schließt nach der Höchstzeit | offen |
+| I09 | Echtes Wasserventil, mehrere Stunden | Schließt nach der Höchstzeit | offen |
 
 ## Gefundene Fehler
 

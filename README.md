@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.9.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.10.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -16,6 +16,7 @@ Web interface, updates and backup come from [xtreme-house-core](https://github.c
 - **Power, current and consumption** (today, week, month, year and total) per channel, plus voltage
 - **2 inputs** as switch, button, multi-press button or blind button. They switch directly in the device, even without Wi-Fi, or only report to Home Assistant
 - **Timer** with 16 switching times per weekday, runs in the device even without Home Assistant, see [below](#timer)
+- **Valves** close by themselves after a fixed maximum time (from 0.1.10), see [below](#valves)
 - **Protection** against overload and overheating, both limits adjustable
 - Same output types as the 16-channel relay, including pulse (buzzer) and timer
 - Position, relay state and energy counter survive restarts and power failures
@@ -121,6 +122,20 @@ From 0.1.9 the *Schedule* tab holds up to 16 switching times. Each has a time, w
 - Times that do not fit the operating mode stay stored and are skipped
 - During calibration and after a protective shutdown the plan switches nothing on
 - In Home Assistant: switch *Zeitschaltuhr* and sensor *Nächste Schaltung* (next switching). Editing the plan there needs the integration from 0.1.53: open the device → *Visit*
+
+## Valves
+
+From 0.1.10. A relay of type *Valve* closes at the latest after the configured time, 1 to 1440 minutes, 30 by default. Change the value in the configuration or in Home Assistant (*Maximale Öffnungszeit*).
+
+![Valve](docs/images/web-ventil.jpg)
+
+- The cut-off runs in the device and needs no Wi-Fi, MQTT, Home Assistant or clock time
+- The time counts from opening, whether by button, schedule or Home Assistant. Another open command does not extend it
+- After a restart or a power failure the valve stays closed, even with *Power-on behaviour → On* or *Last state*
+
+**Note when updating:** existing valves close after 30 minutes from 0.1.10 on. If a relay has to stay on without a limit, use the type *Free*.
+
+The cut-off does not help against a stuck relay or valve. For water, use a normally closed valve and a water sensor as well.
 
 ## Protection
 

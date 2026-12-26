@@ -14,7 +14,7 @@ function DEV_NAME(c){return c.ch&&c.ch[0]&&c.ch[0].n;}  // Name ohne eigenen Ein
 var DEV_VIEWS=["relais","plan","status","einst"];
 var TXD={
 de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",aus:"Aus",an:"An",schalter:"Schalter",rollladen:"Rollladen",auf:"Auf",zu:"Zu",stopp:"Stopp",
- kanal:"Kanal",name:"Name",gewerk:"Gewerk",raum:"Raum",impuls:"Impuls (ms)",zeitAb:"Abschaltung nach (ms)",laufzeitAuf:"Laufzeit Auf (ms)",laufzeitZu:"Laufzeit Zu (ms)",
+ kanal:"Kanal",name:"Name",gewerk:"Gewerk",raum:"Raum",impuls:"Impuls (ms)",zeitAb:"Abschaltung nach (ms)",ventMax:"Schließt spätestens nach (min)",ventHint:"Das Gerät schließt das Ventil von selbst, auch ohne WLAN und Home Assistant.",schliesst:"schließt in",laufzeitAuf:"Laufzeit Auf (ms)",laufzeitZu:"Laufzeit Zu (ms)",
  belegt:"Belegt durch Rollladen (Zu)",ort:"Gerätename",ortPh:"z. B. Küche (leer = Name des Ausgangs)",mroom:"Raum (Hauptgerät)",ortHint:"Name und Raum erscheinen in Home Assistant. Als Rollladen ist alles ein Gerät, bei 2 Relais hat jedes Relais mit seinem Eingang ein eigenes. Eigene Namen und Räume der Ausgänge haben Vorrang.",
  raumKeiner:"– kein Raum –",raumEigen:"Eigener Raum…",raumEigenPh:"Raumname eingeben",
  keineKanaele:"Noch keine Kanäle aktiv. Unter Einstellungen einrichten.",keineEing:"Keine Eingänge aktiv. Unter Einstellungen einrichten.",
@@ -31,13 +31,13 @@ de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",a
  kopplung:"Schaltet",kGeraet:"im Gerät",kHa:"nur Home Assistant",kHintAn:"Der Eingang schaltet direkt im Gerät, auch ohne WLAN.",kHintMehr:"Einzel schaltet im Gerät. Doppel, dreifach und lang gehen an Home Assistant.",kHintAus:"Der Eingang meldet sich nur bei Home Assistant.",
  aktiv:"Aktiv",inaktiv:"Inaktiv",gekoppelt:"schaltet im Gerät",nurHa:"Home Assistant",
  eingTestTitel:"Eingänge testen",eingTestHinweis:"Knopf gedrückt halten simuliert einen Tastendruck, loslassen beendet ihn.",eingTestAlleLos:"Alle loslassen",
- geraet:"Verhalten und Schutz",pon:"Einschaltverhalten",letzter:"Letzter Zustand",ponHint:"Gilt nach einem Stromausfall. Rollläden, Summer, Zeitschalter und Türöffner laufen nie von selbst los.",maxp:"Höchste Leistung je Kanal (W)",maxt:"Höchste Temperatur (°C)",schutzHint:"Wird ein Wert überschritten, schaltet das Gerät beide Relais aus.",
+ geraet:"Verhalten und Schutz",pon:"Einschaltverhalten",letzter:"Letzter Zustand",ponHint:"Gilt nach einem Stromausfall. Rollläden, Ventile, Summer, Zeitschalter und Türöffner laufen nie von selbst los.",maxp:"Höchste Leistung je Kanal (W)",maxt:"Höchste Temperatur (°C)",schutzHint:"Wird ein Wert überschritten, schaltet das Gerät beide Relais aus.",
  richtung:"Drehrichtung",tasten:"Taster",belegung:"Belegung",eingang:"Eingang",oeffnen:"Öffnen",schliessen:"Schließen",bedienung:"Bedienung",bkArt:["Tippen und halten","Nur tippen","Nur halten"],bkHint:["Tippen fährt ganz oder stoppt, halten fährt bis zum Loslassen. Doppelt fährt auf 50 %, dreifach ändert um 10 %.","Tippen fährt ganz oder stoppt, auch bei längerem Druck. Doppelt fährt auf 50 %, dreifach ändert um 10 %.","Der Rollladen fährt nur, solange die Taste gedrückt ist."],normal:"normal",vertauscht:"vertauscht",
  sicherheit:"Sicherheit",newpass:"Neues Passwort",pwHint:"Mindestens 8 Zeichen. Zum Entfernen den Knopf darunter nutzen.",setpw:"Passwort setzen",clearpw:"Passwort entfernen",pwset:"Passwort gespeichert",pwclr:"Passwort entfernt",pwKurz:"Mindestens 8 Zeichen",
  werk:"Werkseinstellungen",werkHint:"Löscht alle Einstellungen, auch WLAN und MQTT, und den Energiezähler.",werkWarn:"Wirklich alle Einstellungen löschen? Das Gerät ist danach nur noch über sein Setup-Netz erreichbar.",
  offline:"Gerät nicht erreichbar"},
 en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Off",an:"On",schalter:"Switch",rollladen:"Blind",auf:"Open",zu:"Close",stopp:"Stop",
- kanal:"Channel",name:"Name",gewerk:"Type",raum:"Room",impuls:"Pulse (ms)",zeitAb:"Switch off after (ms)",laufzeitAuf:"Run time open (ms)",laufzeitZu:"Run time close (ms)",
+ kanal:"Channel",name:"Name",gewerk:"Type",raum:"Room",impuls:"Pulse (ms)",zeitAb:"Switch off after (ms)",ventMax:"Closes after at most (min)",ventHint:"The device closes the valve by itself, even without Wi-Fi and Home Assistant.",schliesst:"closes in",laufzeitAuf:"Run time open (ms)",laufzeitZu:"Run time close (ms)",
  belegt:"Used by blind (close)",ort:"Device name",ortPh:"e.g. kitchen (empty = name of the output)",mroom:"Room (main device)",ortHint:"Name and room are shown in Home Assistant. As a blind everything is one device, with 2 relays each relay has its own device together with its input. Names and rooms set for the outputs take precedence.",
  raumKeiner:"– no room –",raumEigen:"Custom room…",raumEigenPh:"Enter room name",
  keineKanaele:"No channels set up yet. Go to Settings.",keineEing:"No inputs active. Go to Settings.",
@@ -54,7 +54,7 @@ en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Of
  kopplung:"Controls",kGeraet:"the device",kHa:"Home Assistant only",kHintAn:"The input switches directly in the device, even without Wi-Fi.",kHintMehr:"Single switches in the device. Double, triple and long go to Home Assistant.",kHintAus:"The input only reports to Home Assistant.",
  aktiv:"Active",inaktiv:"Inactive",gekoppelt:"switches in the device",nurHa:"Home Assistant",
  eingTestTitel:"Test inputs",eingTestHinweis:"Hold a button to simulate a press, release ends it.",eingTestAlleLos:"Release all",
- geraet:"Behaviour and protection",pon:"Power-on behaviour",letzter:"Last state",ponHint:"Applies after a power failure. Blinds, buzzers, timers and door openers never start on their own.",maxp:"Maximum power per channel (W)",maxt:"Maximum temperature (°C)",schutzHint:"If a value is exceeded, the device switches both relays off.",
+ geraet:"Behaviour and protection",pon:"Power-on behaviour",letzter:"Last state",ponHint:"Applies after a power failure. Blinds, valves, buzzers, timers and door openers never start on their own.",maxp:"Maximum power per channel (W)",maxt:"Maximum temperature (°C)",schutzHint:"If a value is exceeded, the device switches both relays off.",
  richtung:"Direction",tasten:"Buttons",belegung:"Assignment",eingang:"Input",oeffnen:"Open",schliessen:"Close",bedienung:"Operation",bkArt:["Tap and hold","Tap only","Hold only"],bkHint:["A tap moves fully or stops, hold moves until released. Double moves to 50 %, triple changes by 10 %.","A tap moves fully or stops, even with a longer press. Double moves to 50 %, triple changes by 10 %.","The blind only moves while the button is pressed."],normal:"normal",vertauscht:"swapped",
  sicherheit:"Security",newpass:"New password",pwHint:"At least 8 characters. Use the button below to remove it.",setpw:"Set password",clearpw:"Remove password",pwset:"Password saved",pwclr:"Password removed",pwKurz:"At least 8 characters",
  werk:"Factory reset",werkHint:"Deletes all settings, including Wi-Fi and MQTT, and the energy counter.",werkWarn:"Really delete all settings? Afterwards the device is only reachable through its setup network.",
@@ -117,7 +117,7 @@ function renderRelais(){
       }else if(c.sw){
         cards+='<div class="card"><div class="row">'+head+
           '<button class="switch" role="switch" aria-checked="'+(c.on?"true":"false")+'" data-act="relay" data-ch="'+n+'" data-v="'+(c.on?0:1)+'" aria-label="'+esc(c.n)+'"></button></div>'+
-          '<div class="state" style="margin-top:10px">'+(c.on?t("an"):t("aus"))+'</div></div>';
+          '<div class="state" style="margin-top:10px">'+(c.on?t("an"):t("aus"))+(c.left!==undefined?" · "+t("schliesst")+" "+(c.left>90?Math.ceil(c.left/60)+" min":c.left+" s"):"")+'</div></div>';
         mess+=meterCard(c.n,c.p,c.a,[c],m.ok);
       }
     });
@@ -239,6 +239,7 @@ function drawKonfig(){
     var b=seg("ch.t",i,c.t,types)+'<div class="fields">'+inp("name","ch.n",i,c.n)+sel("gewerk","ch.g",i,c.g,gwOpts(GW))+roomField(c.r,c.own,"ch.r",i);
     if(c.t===2)b+=sel("richtung","swap",0,D.swap?1:0,[[0,t("normal")],[1,t("vertauscht")]])+nmb("laufzeitAuf","up",0,D.up,1000,3600000)+nmb("laufzeitZu","dn",0,D.dn,1000,3600000);
     else if(c.t===1&&(c.g===13||c.g===16))b+=nmb(c.g===16?"zeitAb":"impuls","ch.lz",i,c.lz,100,3600000);
+    else if(c.t===1&&c.g===9)b+=nmb("ventMax","ch.vm",i,c.vm,1,1440).replace("</div>",'<div class="hint">'+esc(t("ventHint"))+'</div></div>');
     h+=chan(i,c.t===0,t("kanal")+" "+(i+1),b+'</div>');
   });
   if(roll){
@@ -316,7 +317,7 @@ function save(btn,body){
 }
 function saveKonfig(){
   var b={name:D.name,groom:D.groom,hold:D.hold,longRelease:D.longRelease,up:D.up,dn:D.dn,swap:D.swap,swapIn:D.swapIn,keys:D.keys,
-    ch:D.ch.map(function(c){return {t:c.t,n:c.n,g:c.g,lz:c.lz,r:c.r};}),
+    ch:D.ch.map(function(c){return {t:c.t,n:c.n,g:c.g,lz:c.lz,vm:c.vm,r:c.r};}),
     "in":D.in.map(function(c){return {t:c.t,n:c.n,tn:c.tn,g:c.g,r:c.r,l:c.l};})};
   save("saveK",b);
 }
