@@ -80,14 +80,20 @@ In blind mode both relays are never on at the same time. When reversing, the dev
 
 ## Inputs
 
-| Type | 2 relays | Blind |
-|---|---|---|
-| Switch | every change toggles | moves while switched on |
-| Button | toggles on press | moves, the next press stops |
-| Multi-press button | single toggles; double, triple and long go to Home Assistant | single moves or stops, double 50 %, triple 10 % step, hold moves until released |
-| Blind, 1 button | like multi-press button | one button for both directions |
+**As a blind** the assignment is fixed from 0.1.7: input 1 is *open*, input 2 is *close*. One press moves or stops, double moves to 50 %, triple changes by 10 %, hold moves until released. If the buttons are wired the other way round, set *Assignment → swapped*, or *Taster tauschen* in Home Assistant. This does not change the motor direction.
 
-Input 1 belongs to relay 1 or *open*, input 2 to relay 2 or *close*. With *Controls: Home Assistant only* the input reports all gestures to Home Assistant and switches nothing itself.
+![Buttons in blind mode](docs/images/web-taster.jpg)
+
+**With 2 relays** the type can be chosen for each input:
+
+| Type | Behaviour |
+|---|---|
+| Switch | every change toggles |
+| Button | toggles on press |
+| Multi-press button | single toggles; double, triple and long go to Home Assistant |
+| Blind, 1 button | like multi-press button |
+
+Input 1 belongs to relay 1, input 2 to relay 2. With *Controls: Home Assistant only* the input reports all gestures to Home Assistant and switches nothing itself.
 
 The button on the device toggles relay 1, or moves and stops the blind.
 
@@ -110,6 +116,7 @@ The device appears through MQTT discovery. It behaves like a relay module and an
 | `xh25_<id>/rl01/position`, `…/position/set` | Position 0 to 100 % |
 | `xh25_<id>/cal/set`, `…/calstop/set` | Start and cancel calibration |
 | `xh25_<id>/meas/state` | Measurements as JSON, see below |
+| `xh25_<id>/swap/set`, `…/swap_in/set` | Swap motor direction or buttons, `ON`/`OFF` |
 | `xh25_<id>_in/ch01/state` | Input `ON`/`OFF` (when coupled only with 2 relays and "Taster mehrfach") |
 | `xh25_<id>_in/ch01/event/<gesture>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | All gestures as JSON |

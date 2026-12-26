@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.6"
+#define FW_VERSION "0.1.7"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 #include <github_update.h>
@@ -105,6 +105,7 @@ struct Settings {
   uint16_t holdMs;
   uint16_t maxPower;  // Watt je Kanal
   uint8_t maxTemp;    // °C
+  uint8_t inSwap;     // Rollladen: 1 = Eingang 1 schließt, Eingang 2 öffnet. Lag bis 0.1.6 im Füllbereich (0)
 };
 struct NetCfg {
   uint32_t magic;
@@ -192,6 +193,7 @@ static void sanitize(Settings &s) {
   s.tOpen = clampU(s.tOpen, 1000, LZ_MAX_MS);
   s.tClose = clampU(s.tClose, 1000, LZ_MAX_MS);
   s.swap = s.swap ? 1 : 0;
+  s.inSwap = s.inSwap == 1 ? 1 : 0;
   s.calibrated = s.calibrated ? 1 : 0;
   s.longRelease = s.longRelease ? 1 : 0;
   if (s.powerOn > PON_LETZTER) s.powerOn = PON_LETZTER;
@@ -259,14 +261,17 @@ static bool isSwitchLike(uint8_t i) { return !coverMode() && cfg.out[i].type == 
 static bool isTimed(uint8_t i) {
   return isSwitchLike(i) && (cfg.out[i].gewerk == G_SUMMER || cfg.out[i].gewerk == G_ZEIT);
 }
-static bool inOcc(uint8_t i) { return i == 1 && cfg.in[0].type == IN_ROLL2; }
-static bool inEnabled(uint8_t i) { return inOcc(i) || cfg.in[i].type != IN_AUS; }
-static bool inTaster(uint8_t i) { return inOcc(i) || cfg.in[i].type >= IN_ROLL2; }
+// Als Rollladen sind die Eingänge fest vorgegeben: Kanal 1 öffnet, Kanal 2 schließt. Die Einstellungen für 2 Relais bleiben erhalten
+static uint8_t inType(uint8_t i) { return coverMode() ? (i ? IN_TASTER : IN_ROLL2) : cfg.in[i].type; }
+static uint8_t inGewerk(uint8_t i) { return coverMode() ? G_ROLLLADEN : cfg.in[i].gewerk; }
+static bool inOcc(uint8_t i) { return i == 1 && inType(0) == IN_ROLL2; }
+static bool inEnabled(uint8_t i) { return inOcc(i) || inType(i) != IN_AUS; }
+static bool inTaster(uint8_t i) { return inOcc(i) || inType(i) >= IN_ROLL2; }
 static bool inMulti(uint8_t i) {
   if (inOcc(i)) return false;
-  const uint8_t t = cfg.in[i].type;
+  const uint8_t t = inType(i), g = inGewerk(i);
   return t == IN_ROLL2 || t == IN_MEHR || t == IN_ROLL1 ||
-         (t == IN_TASTER && (cfg.in[i].gewerk == G_DIMM || cfg.in[i].gewerk == G_ROLLLADEN));
+         (t == IN_TASTER && (g == G_DIMM || g == G_ROLLLADEN));
 }
 static bool inLink(uint8_t i) { return cfg.in[inOcc(i) ? 0 : i].link; }
 
@@ -655,14 +660,9 @@ static void onEdge(uint8_t i, bool active) {
     return;
   }
   if (coverMode()) {
-    if (!inTaster(i)) {  // Schalter: fährt, solange er eingeschaltet ist
-      if (!active) coverStop();
-      else coverGo(i == 0 ? 100 : 0);
-    } else if (active && cover.moving()) {  // jeder Druck während der Fahrt stoppt sofort
+    if (active && cover.moving()) {  // jeder Druck während der Fahrt stoppt sofort
       coverStop();
       keys.consume(i);
-    } else if (active && !inMulti(i)) {
-      coverGo(i == 0 && !inOcc(i) ? 100 : 0);
     }
   } else if (!inTaster(i)) {
     switchCmd(i, !outOn[i]);  // Schalter: jede Änderung schaltet um
@@ -680,8 +680,7 @@ static void onGesture(uint8_t i, const char *ev) {
   if (coverMode()) {
     // Gleiche Bedienung wie in der xtreme-house-Integration: doppelt halb, dreifach 10-%-Schritt, lang fahren
     if (!strcmp(ev, "single")) {
-      if (cfg.in[i].type == IN_ROLL1) coverToggle();
-      else coverGo(i == 0 ? 100 : 0);
+      coverGo(i == 0 ? 100 : 0);
     } else if (!strcmp(ev, "double")) {
       coverGo(50);
     } else if (!strcmp(ev, "triple") && cover.pos >= 0) {
@@ -696,7 +695,6 @@ static void onGesture(uint8_t i, const char *ev) {
 static void onHeld(uint8_t i, bool start) {
   if (!inLink(i) || !coverMode()) return;
   if (!start) coverStop();
-  else if (cfg.in[i].type == IN_ROLL1) coverGo(cover.pos > 0.5f ? 0 : 100);
   else coverGo(i == 0 ? 100 : 0);
 }
 
@@ -708,7 +706,10 @@ static void onKombi(uint8_t, uint8_t) {
   if (!inLink(0) || !inLink(1) || (inMulti(0) && inMulti(1))) queueEvent(0, "kombi");
 }
 
+static void swapKeys(bool v);
+
 static void applyKeys() {
+  swapKeys(coverMode() && cfg.inSwap);
   for (uint8_t i = 0; i < NUM_IN; i++) {
     keys.enabled[i] = inEnabled(i);
     keys.taster[i] = inTaster(i);
@@ -720,12 +721,14 @@ static void applyKeys() {
 
 // ---------------------------------------------------------------- Eingänge abtasten (Verfahren vom 16-Kanal-Eingang)
 static bool simSet[NUM_IN], simVal[NUM_IN];  // Testeingabe über /api/input
+static volatile bool inSwapped = false;      // Eingang 1 und 2 getauscht
 struct TestPulse { uint32_t start; uint16_t on, off; uint8_t ch, n; };
 static volatile TestPulse pulse;
 
 static uint8_t IRAM_ATTR readInputs(uint32_t now) {
   const uint32_t g = GPI;
   uint8_t in = ((g >> 13) & 1) | (((g >> 5) & 1) << 1);
+  if (inSwapped) in = ((in & 1) << 1) | (in >> 1);  // ab hier ist Kanal 1 immer Öffnen
   for (uint8_t i = 0; i < NUM_IN; i++)
     if (simSet[i]) in = simVal[i] ? (in | (1 << i)) : (in & ~(1 << i));
   if (pulse.n && (int32_t)(now - pulse.start) >= 0) {
@@ -759,6 +762,18 @@ static void IRAM_ATTR addSample(uint16_t in, uint32_t now) {
     s[c].n = 1;
     sampleCnt = c + 1;
   }
+}
+
+// Taster tauschen: ein gerade gedrückter Taster löst dabei nichts aus. Eine laufende Fahrt stoppt, weil sein Loslassen sonst fehlen würde
+static void swapKeys(bool v) {
+  if (v == inSwapped) return;
+  if (cover.moving() || cover.calibrating()) allOff();
+  noInterrupts();
+  inSwapped = v;
+  sampleCnt = 0;
+  interrupts();
+  keys.init(readInputs(millis()));
+  for (uint8_t i = 0; i < NUM_IN; i++) dirtyIn[i] = true;
 }
 
 static void evalSamples() {
@@ -960,6 +975,7 @@ static void publishSettings() {
   pub(gBase + "/mode/state", coverMode() ? "Rollladen" : "2 Relais");
   pub(gBase + "/power_on/state", PON_TEXT[cfg.powerOn]);
   pub(gBase + "/swap/state", cfg.swap ? "ON" : "OFF");
+  pub(gBase + "/swap_in/state", cfg.inSwap ? "ON" : "OFF");
   pub(gBase + "/cal/state", calText());
   pub(gBase + "/msg/state", statusText());
   pub(gBase + "/rl01/laufzeit/state", String(cfg.tOpen));
@@ -968,7 +984,7 @@ static void publishSettings() {
   for (uint8_t i = 0; i < NUM_CH; i++) pub(gBase + "/" + two("ch", i) + "/laufzeit/state", String(cfg.out[i].lz));
   for (uint8_t i = 0; i < NUM_IN; i++) {
     pub(gIn + "/" + two("ch", i) + "/link/state", inLink(i) ? "ON" : "OFF");
-    pub(gIn + "/" + two("ch", i) + "/art/state", IN_TEXT[inOcc(i) ? IN_ROLL2 : cfg.in[i].type]);
+    pub(gIn + "/" + two("ch", i) + "/art/state", IN_TEXT[inOcc(i) ? IN_ROLL2 : inType(i)]);
   }
 }
 
@@ -1093,6 +1109,7 @@ static void discCover() {
   ent("button", uid + "_cal_stop", w, "\"name\":\"Einmessen abbrechen\",\"icon\":\"mdi:stop\",\"command_topic\":\"" + gBase + "/calstop/set\"" + btn, devOf(0));
   ent("sensor", uid + "_cal_state", w, "\"name\":\"Einmessung\",\"icon\":\"mdi:ruler\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/cal/state\"", devOf(0));
   ent("switch", uid + "_swap", w, "\"name\":\"Richtung tauschen\",\"icon\":\"mdi:swap-vertical\",\"entity_category\":\"config\"," + topics(gBase + "/swap"), devOf(0));
+  ent("switch", uid + "_swap_in", w, "\"name\":\"Taster tauschen\",\"icon\":\"mdi:swap-horizontal\",\"entity_category\":\"config\"," + topics(gBase + "/swap_in"), devOf(0));
 }
 
 static void discMain() {
@@ -1107,13 +1124,15 @@ static void discMain() {
 
 static void discIn(uint8_t i) {
   const String id = two("ch", i), uid = gIn + "_" + id, topic = gIn + "/" + id, dev = devOf(inDev(i));
-  const bool pair = cfg.in[0].type == IN_ROLL2;
+  const bool pair = inType(0) == IN_ROLL2;
   String name = cfg.in[pair ? 0 : i].name;
   if (pair) name += String(" ") + (cfg.in[i].tname[0] ? cfg.in[i].tname : i ? "Zu" : "Auf");
+  if (coverMode()) name = i ? "Schließen" : "Öffnen";
+  const String own = coverMode() ? String("Taster") : String(cfg.in[i].name);
   ent("binary_sensor", uid, inEnabled(i),
       "\"name\":\"" + name + "\",\"state_topic\":\"" + topic +
           "/state\",\"payload_on\":\"ON\",\"payload_off\":\"OFF\",\"icon\":\"" +
-          (cfg.in[i].gewerk == G_DIMM ? "mdi:lightbulb-on" : GEW_OUT[cfg.in[i].gewerk].icon) + "\"",
+          (inGewerk(i) == G_DIMM ? "mdi:lightbulb-on" : GEW_OUT[inGewerk(i)].icon) + "\"",
       dev);
   static const char *ev[] = {"single", "double", "triple", "long"};
   static const char *label[] = {"Einzel", "Doppel", "Dreifach", "Lang"};
@@ -1122,9 +1141,9 @@ static void discIn(uint8_t i) {
         "\"name\":\"" + name + " " + label[k] + "\",\"state_topic\":\"" + topic + "/event/" + ev[k] + "\",\"event_types\":[\"" + ev[k] +
             "\"],\"icon\":\"mdi:gesture-tap-button\"",
         dev);
-  ent("switch", uid + "_link", !inOcc(i), "\"name\":\"" + String(cfg.in[i].name) + " Gekoppelt\",\"icon\":\"mdi:link-variant\",\"entity_category\":\"config\"," + topics(topic + "/link"), dev);
-  ent("select", uid + "_art", !inOcc(i),
-      String("\"name\":\"" + String(cfg.in[i].name) + " Eingangsart\",\"icon\":\"mdi:gesture-tap-button\",\"entity_category\":\"config\",\"options\":[\"Aus\",\"Schalter\",\"Taster\",\"Taster mehrfach\",\"Rollladen 1 Taster\"") +
+  ent("switch", uid + "_link", !inOcc(i), "\"name\":\"" + own + " Gekoppelt\",\"icon\":\"mdi:link-variant\",\"entity_category\":\"config\"," + topics(topic + "/link"), dev);
+  ent("select", uid + "_art", !inOcc(i) && !coverMode(),
+      String("\"name\":\"" + own + " Eingangsart\",\"icon\":\"mdi:gesture-tap-button\",\"entity_category\":\"config\",\"options\":[\"Aus\",\"Schalter\",\"Taster\",\"Taster mehrfach\",\"Rollladen 1 Taster\"") +
           (i == 0 ? ",\"Rollladen 2 Taster\"]," : "],") + topics(topic + "/art"),
       dev);
 }
@@ -1176,7 +1195,7 @@ static void discoveryTick() {
 }
 
 // ---------------------------------------------------------------- Befehle
-enum Op : uint8_t { OP_SET, OP_GO, OP_STOP, OP_CAL, OP_CALSTOP, OP_SWAP, OP_MODE, OP_PON, OP_LINK, OP_ART, OP_HOLD, OP_LZ, OP_LZZ, OP_LZCH };
+enum Op : uint8_t { OP_SET, OP_GO, OP_STOP, OP_CAL, OP_CALSTOP, OP_SWAP, OP_SWAPIN, OP_MODE, OP_PON, OP_LINK, OP_ART, OP_HOLD, OP_LZ, OP_LZZ, OP_LZCH };
 struct Cmd { Op op; uint8_t ch; long v; };
 
 static void coverSettings() {  // Einstellungen -> Rollladen
@@ -1217,6 +1236,7 @@ static void exec(const Cmd &c) {
       if (c.v != 1 && GEW_OUT[cfg.out[0].gewerk].devclass[0]) cfg.out[0].gewerk = G_FREI;
       cover.pos = -1;
       break;
+    case OP_SWAPIN: cfg.inSwap = c.v ? 1 : 0; break;
     case OP_PON: cfg.powerOn = c.v; break;
     case OP_LINK: cfg.in[c.ch].link = c.v; dirtyIn[c.ch] = true; break;
     case OP_ART: cfg.in[c.ch].type = c.v; break;
@@ -1304,6 +1324,7 @@ static void onMessage(char *topic, byte *payload, unsigned int len) {
   } else if (r == "cal") exec({OP_CAL, 0, 0});
   else if (r == "calstop") exec({OP_CALSTOP, 0, 0});
   else if (r == "swap") exec({OP_SWAP, 0, p == "ON"});
+  else if (r == "swap_in") exec({OP_SWAPIN, 0, p == "ON"});
   else if (r == "mode") {
     if (p == "Rollladen" || p == "2 Relais") exec({OP_MODE, 0, p == "Rollladen"});
   } else if (r == "power_on") {

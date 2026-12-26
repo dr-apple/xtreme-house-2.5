@@ -1,6 +1,6 @@
 # Testmatrix xtreme house 2.5
 
-167 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
+172 Testfälle: Relais, Rollladen, Eingänge, Schutz, System und Home Assistant.
 
 **Stand 24.12.2026:** Alle 157 simulierbaren Fälle bestanden. 37 Fälle sind auch mit echten Tasten geprüft, 17 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
@@ -127,6 +127,13 @@
 | C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
 | C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
 | C55 | 2 Relais, Taster mehrfach gekoppelt, lang mit Dimmen in Home Assistant | Lampe dimmt bis zum Loslassen, Relais bleibt | OK | OK |
+| C56 | Rollladen 0.1.7: Eingänge | Fest Öffnen und Schließen, keine Eingangsart mehr | offen | offen |
+| C57 | Rollladen, Taster tauschen (Web und Home Assistant) | Eingang 1 schließt, Eingang 2 öffnet, Drehrichtung bleibt | offen | offen |
+| C58 | Taster tauschen während der Fahrt oder bei gedrückter Taste | Stoppt, nichts fährt von selbst los | offen | offen |
+| C59 | Tausch nach Neustart und Update von 0.1.6 | Bleibt erhalten, nach dem Update „normal“ | offen | offen |
+| C60 | Von Rollladen auf 2 Relais und zurück | Eingangsarten für 2 Relais bleiben erhalten | offen | offen |
+
+Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis C40 und C54 gelten deshalb nur bis 0.1.6.
 
 ## D. Messung, Schutz und Einmessung (simulierte Last, simulierter Motor)
 

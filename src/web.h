@@ -79,9 +79,9 @@ static void sendState(AsyncWebServerRequest *req) {
   JsonArray in = d.createNestedArray("in");
   for (uint8_t i = 0; i < NUM_IN; i++) {
     JsonObject o = in.createNestedObject();
-    o["n"] = cfg.in[inOcc(i) ? 0 : i].name;
-    o["t"] = cfg.in[i].type;
-    o["g"] = cfg.in[i].gewerk;
+    o["n"] = coverMode() ? (i ? "Schließen" : "Öffnen") : cfg.in[inOcc(i) ? 0 : i].name;
+    o["t"] = inType(i);
+    o["g"] = inGewerk(i);
     o["occ"] = inOcc(i);
     o["en"] = inEnabled(i);
     o["l"] = inLink(i);
@@ -100,6 +100,7 @@ static void configJson(JsonObject d, bool withNames) {
   d["up"] = cfg.tOpen;
   d["dn"] = cfg.tClose;
   d["swap"] = cfg.swap == 1;
+  d["swapIn"] = cfg.inSwap == 1;
   d["cal"] = cfg.calibrated == 1;
   d["pon"] = cfg.powerOn;
   d["maxp"] = cfg.maxPower;
@@ -176,6 +177,7 @@ static void applyConfigJson(JsonObjectConst d) {
   if (d.containsKey("up")) s.tOpen = clampU(d["up"].as<long>(), 1000, LZ_MAX_MS);
   if (d.containsKey("dn")) s.tClose = clampU(d["dn"].as<long>(), 1000, LZ_MAX_MS);
   if (d.containsKey("swap")) s.swap = d["swap"].as<bool>();
+  if (d.containsKey("swapIn")) s.inSwap = d["swapIn"].as<bool>();
   // Von Hand geänderte Zeiten gelten nicht mehr als eingemessen, eine Sicherung bringt den Stand mit
   if (d.containsKey("cal")) s.calibrated = d["cal"].as<bool>();
   else if (s.tOpen != cfg.tOpen || s.tClose != cfg.tClose) s.calibrated = 0;

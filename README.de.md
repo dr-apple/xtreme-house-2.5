@@ -80,14 +80,20 @@ Beide Relais sind im Rollladenbetrieb nie gleichzeitig an. Beim Richtungswechsel
 
 ## Eingänge
 
-| Art | 2 Relais | Rollladen |
-|---|---|---|
-| Schalter | jede Änderung schaltet um | fährt, solange er eingeschaltet ist |
-| Taster | schaltet beim Drücken um | fährt, der nächste Druck stoppt |
-| Taster mehrfach | einzeln schaltet um; doppelt, dreifach und lang gehen an Home Assistant | einzeln fährt oder stoppt, doppelt 50 %, dreifach 10-%-Schritt, halten fährt bis zum Loslassen |
-| Rollladen 1 Taster | wie Taster mehrfach | ein Taster für beide Richtungen |
+**Als Rollladen** ist die Belegung ab 0.1.7 vorgegeben: Eingang 1 ist *Öffnen*, Eingang 2 ist *Schließen*. Ein Druck fährt oder stoppt, doppelt fährt auf 50 %, dreifach ändert um 10 %, halten fährt bis zum Loslassen. Sind die Taster andersherum angeschlossen, *Belegung → vertauscht* wählen, in Home Assistant *Taster tauschen*. Die Drehrichtung des Motors bleibt davon unberührt.
 
-Eingang 1 gehört zu Relais 1 bzw. *Auf*, Eingang 2 zu Relais 2 bzw. *Zu*. Mit *Schaltet: nur Home Assistant* meldet der Eingang alle Gesten an Home Assistant und schaltet nichts selbst.
+![Taster im Rollladenbetrieb](docs/images/web-taster.jpg)
+
+**Bei 2 Relais** ist die Art je Eingang wählbar:
+
+| Art | Verhalten |
+|---|---|
+| Schalter | jede Änderung schaltet um |
+| Taster | schaltet beim Drücken um |
+| Taster mehrfach | einzeln schaltet um; doppelt, dreifach und lang gehen an Home Assistant |
+| Rollladen 1 Taster | wie Taster mehrfach |
+
+Eingang 1 gehört zu Relais 1, Eingang 2 zu Relais 2. Mit *Schaltet: nur Home Assistant* meldet der Eingang alle Gesten an Home Assistant und schaltet nichts selbst.
 
 Der Taster am Gerät schaltet Relais 1 bzw. fährt und stoppt den Rollladen.
 
@@ -110,6 +116,7 @@ Das Gerät erscheint über MQTT-Discovery. Es verhält sich wie ein Relais- und 
 | `xh25_<id>/rl01/position`, `…/position/set` | Position 0 bis 100 % |
 | `xh25_<id>/cal/set`, `…/calstop/set` | Einmessung starten und abbrechen |
 | `xh25_<id>/meas/state` | Messwerte als JSON, siehe unten |
+| `xh25_<id>/swap/set`, `…/swap_in/set` | Drehrichtung bzw. Taster tauschen, `ON`/`OFF` |
 | `xh25_<id>_in/ch01/state` | Eingang `ON`/`OFF` (gekoppelt nur bei 2 Relais mit „Taster mehrfach“) |
 | `xh25_<id>_in/ch01/event/<geste>` | `single`, `double`, `triple`, `long` |
 | `xh25_<id>_in/event` | alle Gesten als JSON |

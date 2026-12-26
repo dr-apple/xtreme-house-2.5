@@ -28,11 +28,11 @@ de:{relais:"Steuerung",eing:"Eingänge",konfig:"Konfiguration",netz:"Netzwerk",a
  cal:["","1/3 fährt nach unten","2/3 misst nach oben","3/3 misst nach unten","Fertig","Abgebrochen","Messchip antwortet nicht","Kein Motor erkannt","Kein Endanschlag erkannt","Schutz ist aktiv"],
  ausgaenge:"Ausgänge",haltezeit:"Haltezeit (ms)",langdruck:"Langdruck auslösen",langNachZeit:"nach Haltezeit",langLoslassen:"beim Loslassen",taster:"Taster",einzel:"Einzel",mehrfach:"Mehrfach",zweiTaster:"2 Taster",einTaster:"1 Taster",zuEingang:"Zu-Eingang",
  geraetename:"Gerätename",tnAuf:"Tastername Auf",tnZu:"Tastername Zu",gestenFest:"Licht dimmen und Rollladen: Einzel, Doppel und Lang sind immer aktiv.",
- kopplung:"Schaltet",kGeraet:"im Gerät",kHa:"nur Home Assistant",kHintAn:"Der Eingang schaltet direkt im Gerät, auch ohne WLAN.",kHintMehr:"Einzel schaltet im Gerät. Doppel, dreifach und lang gehen an Home Assistant.",kHintRoll:"Einzel fährt oder stoppt, doppelt fährt auf 50 %, dreifach ändert um 10 %, halten fährt bis zum Loslassen.",kHintAus:"Der Eingang meldet sich nur bei Home Assistant.",
+ kopplung:"Schaltet",kGeraet:"im Gerät",kHa:"nur Home Assistant",kHintAn:"Der Eingang schaltet direkt im Gerät, auch ohne WLAN.",kHintMehr:"Einzel schaltet im Gerät. Doppel, dreifach und lang gehen an Home Assistant.",kHintAus:"Der Eingang meldet sich nur bei Home Assistant.",
  aktiv:"Aktiv",inaktiv:"Inaktiv",gekoppelt:"schaltet im Gerät",nurHa:"Home Assistant",
  eingTestTitel:"Eingänge testen",eingTestHinweis:"Knopf gedrückt halten simuliert einen Tastendruck, loslassen beendet ihn.",eingTestAlleLos:"Alle loslassen",
  geraet:"Verhalten und Schutz",pon:"Einschaltverhalten",letzter:"Letzter Zustand",ponHint:"Gilt nach einem Stromausfall. Rollläden, Summer, Zeitschalter und Türöffner laufen nie von selbst los.",maxp:"Höchste Leistung je Kanal (W)",maxt:"Höchste Temperatur (°C)",schutzHint:"Wird ein Wert überschritten, schaltet das Gerät beide Relais aus.",
- richtung:"Drehrichtung",normal:"normal",vertauscht:"vertauscht",
+ richtung:"Drehrichtung",tasten:"Taster",belegung:"Belegung",eingang:"Eingang",oeffnen:"Öffnen",schliessen:"Schließen",tastenHint:"Ein Druck fährt oder stoppt, doppelt fährt auf 50 %, dreifach ändert um 10 %, halten fährt bis zum Loslassen.",normal:"normal",vertauscht:"vertauscht",
  sicherheit:"Sicherheit",newpass:"Neues Passwort",pwHint:"Mindestens 8 Zeichen. Zum Entfernen den Knopf darunter nutzen.",setpw:"Passwort setzen",clearpw:"Passwort entfernen",pwset:"Passwort gespeichert",pwclr:"Passwort entfernt",pwKurz:"Mindestens 8 Zeichen",
  werk:"Werkseinstellungen",werkHint:"Löscht alle Einstellungen, auch WLAN und MQTT, und den Energiezähler.",werkWarn:"Wirklich alle Einstellungen löschen? Das Gerät ist danach nur noch über sein Setup-Netz erreichbar.",
  offline:"Gerät nicht erreichbar"},
@@ -51,11 +51,11 @@ en:{relais:"Control",eing:"Inputs",konfig:"Configuration",netz:"Network",aus:"Of
  cal:["","1/3 closing","2/3 measuring up","3/3 measuring down","Done","Cancelled","Metering chip does not respond","No motor detected","No end stop detected","Protection is active"],
  ausgaenge:"Outputs",haltezeit:"Hold time (ms)",langdruck:"Long press triggers",langNachZeit:"after hold time",langLoslassen:"on release",taster:"Button",einzel:"Single",mehrfach:"Multi",zweiTaster:"2 buttons",einTaster:"1 button",zuEingang:"Close input",
  geraetename:"Device name",tnAuf:"Button name open",tnZu:"Button name close",gestenFest:"Dimmable light and blind: single, double and long are always active.",
- kopplung:"Controls",kGeraet:"the device",kHa:"Home Assistant only",kHintAn:"The input switches directly in the device, even without Wi-Fi.",kHintMehr:"Single switches in the device. Double, triple and long go to Home Assistant.",kHintRoll:"Single moves or stops, double moves to 50 %, triple changes by 10 %, hold moves until released.",kHintAus:"The input only reports to Home Assistant.",
+ kopplung:"Controls",kGeraet:"the device",kHa:"Home Assistant only",kHintAn:"The input switches directly in the device, even without Wi-Fi.",kHintMehr:"Single switches in the device. Double, triple and long go to Home Assistant.",kHintAus:"The input only reports to Home Assistant.",
  aktiv:"Active",inaktiv:"Inactive",gekoppelt:"switches in the device",nurHa:"Home Assistant",
  eingTestTitel:"Test inputs",eingTestHinweis:"Hold a button to simulate a press, release ends it.",eingTestAlleLos:"Release all",
  geraet:"Behaviour and protection",pon:"Power-on behaviour",letzter:"Last state",ponHint:"Applies after a power failure. Blinds, buzzers, timers and door openers never start on their own.",maxp:"Maximum power per channel (W)",maxt:"Maximum temperature (°C)",schutzHint:"If a value is exceeded, the device switches both relays off.",
- richtung:"Direction",normal:"normal",vertauscht:"swapped",
+ richtung:"Direction",tasten:"Buttons",belegung:"Assignment",eingang:"Input",oeffnen:"Open",schliessen:"Close",tastenHint:"One press moves or stops, double moves to 50 %, triple changes by 10 %, hold moves until released.",normal:"normal",vertauscht:"swapped",
  sicherheit:"Security",newpass:"New password",pwHint:"At least 8 characters. Use the button below to remove it.",setpw:"Set password",clearpw:"Remove password",pwset:"Password saved",pwclr:"Password removed",pwKurz:"At least 8 characters",
  werk:"Factory reset",werkHint:"Deletes all settings, including Wi-Fi and MQTT, and the energy counter.",werkWarn:"Really delete all settings? Afterwards the device is only reachable through its setup network.",
  offline:"Device not reachable"}
@@ -138,6 +138,11 @@ function drawEing(s){
   var h="";
   s.in.forEach(function(c,i){
     if(!c.en)return;
+    if(s.cover){
+      h+='<div class="card"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(t(i?"schliessen":"oeffnen"))+'</h3><div class="kind">'+t("taster")+' · '+esc(t(c.l?"gekoppelt":"nurHa"))+'</div></div>'+
+        '<div class="state'+(c.on?' on':'')+'">'+esc(t(c.on?"aktiv":"inaktiv"))+'</div></div></div>';
+      return;
+    }
     var kind=c.occ?t("zuEingang"):c.t===1?t("schalter"):(c.t===2||c.t===5)?t("rollladen"):t("taster");
     h+='<div class="card"><div class="row"><div style="flex:1;min-width:0"><h3>'+esc(c.n)+'</h3><div class="kind">'+esc(gn(GWI,c.g))+' · '+t("kanal")+' '+(i+1)+' · '+esc(kind)+' · '+esc(t(c.l?"gekoppelt":"nurHa"))+'</div></div>'+
       '<div class="state'+(c.on?' on':'')+'">'+esc(t(c.on?"aktiv":"inaktiv"))+'</div></div></div>';
@@ -236,6 +241,15 @@ function drawKonfig(){
     else if(c.t===1&&(c.g===13||c.g===16))b+=nmb(c.g===16?"zeitAb":"impuls","ch.lz",i,c.lz,100,3600000);
     h+=chan(i,c.t===0,t("kanal")+" "+(i+1),b+'</div>');
   });
+  if(roll){
+    // Als Rollladen ist die Belegung vorgegeben, nur die Seite lässt sich tauschen
+    var o=D.swapIn?1:0,ln=D.in[0].l;
+    h+='</div></div><div class="section"><h2>'+t("tasten")+'</h2><div class="card"><div class="kv" style="margin-bottom:12px">'+[0,1].map(function(i){return '<div class="k">'+t("eingang")+' '+(i+1)+'</div><div class="v">'+esc(t(i===o?"oeffnen":"schliessen"))+'</div>';}).join("")+'</div>'+
+      (ln?"":'<label>'+t("kopplung")+'</label>'+seg("link",0,0,[[1,t("kGeraet")],[0,t("kHa")]]))+
+      '<div class="fields">'+sel("belegung","swapIn",0,o,[[0,t("normal")],[1,t("vertauscht")]])+nmb("haltezeit","hold",0,D.hold,100,5000)+'</div><div class="hint">'+esc(t(ln?"tastenHint":"kHintAus"))+'</div></div></div>';
+    $("kbody").innerHTML=h;
+    return;
+  }
   h+='</div></div><div class="section"><h2>'+t("eing")+'</h2><div class="card" style="margin-bottom:14px"><div class="fields">'+nmb("haltezeit","hold",0,D.hold,100,5000)+
     sel("langdruck","longRelease",0,D.longRelease?1:0,[[0,t("langNachZeit")],[1,t("langLoslassen")]])+'</div></div><div class="stack">';
   D.in.forEach(function(c,i){
@@ -248,7 +262,7 @@ function drawKonfig(){
       if(fix)b+='<div class="hint">'+esc(t("gestenFest"))+'</div>';
       if(c.t!==0){
         var multi=c.t===2||c.t===4||c.t===5||fix;
-        b+='<label>'+t("kopplung")+'</label>'+seg("link",i,c.l?1:0,[[1,t("kGeraet")],[0,t("kHa")]])+'<div class="hint" style="margin:0 0 10px">'+esc(t(!c.l?"kHintAus":multi?(roll?"kHintRoll":"kHintMehr"):"kHintAn"))+'</div>';
+        b+='<label>'+t("kopplung")+'</label>'+seg("link",i,c.l?1:0,[[1,t("kGeraet")],[0,t("kHa")]])+'<div class="hint" style="margin:0 0 10px">'+esc(t(!c.l?"kHintAus":multi?"kHintMehr":"kHintAn"))+'</div>';
       }
     }
     b+='<div class="fields">'+(occ?"":inp("name","in.n",i,c.n))+(pair?inp(occ?"tnZu":"tnAuf","in.tn",i,c.tn,t(occ?"zu":"auf")):"")+
@@ -263,7 +277,7 @@ function drawGeraet(){
 }
 function put(key,i,v){
   var k=key.split(".");
-  if(key==="swap"||key==="longRelease")D[key]=!!v;
+  if(key==="swap"||key==="swapIn"||key==="longRelease")D[key]=!!v;
   else if(k.length===2)D[k[0]][i][k[1]]=v;
   else D[key]=v;
 }
@@ -294,14 +308,14 @@ document.addEventListener("change",function(e){
   }
   if(el.dataset.n){v=+v||0;if(el.min)v=Math.min(+el.max,Math.max(+el.min,v));}
   put(k,i,v);
-  if(k==="ch.g"||k==="in.g")drawKonfig();
+  if(k==="ch.g"||k==="in.g"||k==="swapIn")drawKonfig();
 });
 function save(btn,body){
   $(btn).disabled=true;
   api("POST","/api/config",body).then(function(){setBrand(D);toast(t("gespeichert"));}).catch(bad).then(function(){$(btn).disabled=false;});
 }
 function saveKonfig(){
-  var b={name:D.name,groom:D.groom,hold:D.hold,longRelease:D.longRelease,up:D.up,dn:D.dn,swap:D.swap,
+  var b={name:D.name,groom:D.groom,hold:D.hold,longRelease:D.longRelease,up:D.up,dn:D.dn,swap:D.swap,swapIn:D.swapIn,
     ch:D.ch.map(function(c){return {t:c.t,n:c.n,g:c.g,lz:c.lz,r:c.r};}),
     "in":D.in.map(function(c){return {t:c.t,n:c.n,tn:c.tn,g:c.g,r:c.r,l:c.l};})};
   save("saveK",b);
