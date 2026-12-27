@@ -35,7 +35,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.11"
+#define FW_VERSION "0.1.12"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 // Größerer Stapel für die Verschlüsselung, weil der Hardware-Timer für die Eingänge sie unterbricht
@@ -44,6 +44,7 @@
 #include <web_update.h>
 #include <device_ip.h>
 #include <device_button.h>
+#include <clock_keep.h>
 #include <wifi_rescue.h>
 #include <wifi_scan.h>
 #include <week_plan.h>
@@ -145,6 +146,7 @@ static XhWebAuth auth;
 static XhPlan plan, planNew;  // Zeitschaltuhr
 static bool planNewPending = false, dirtyPlan = false;
 static XhPlanClock planClock;
+static const char TZ_LOCAL[] = "CET-1CEST,M3.5.0,M10.5.0/3";
 
 static const uint32_t LZ_MIN_MS = 100, LZ_MAX_MS = 3600000UL;
 static uint32_t clampU(long v, long lo, long hi) { return v < lo ? lo : (v > hi ? hi : v); }
@@ -1606,6 +1608,7 @@ void setup() {
 
   EEPROM.begin(EEPROM_SIZE);
   loadAll();
+  xhClockRestore(TZ_LOCAL, planClock.last);  // läuft nach einem Neustart auch ohne WLAN weiter
   char id[8];
   snprintf(id, sizeof(id), "%06x", ESP.getChipId());
   gBase = String("xh25_") + id;
@@ -1666,12 +1669,13 @@ void setup() {
 }
 
 static void timeTick() {
+  xhClockKeep(planClock.last);
   static bool started = false;
   if (started || WiFi.status() != WL_CONNECTED) return;
   started = true;
   static String gw;  // configTime merkt sich nur den Zeiger
   gw = WiFi.gatewayIP().toString();
-  configTime("CET-1CEST,M3.5.0,M10.5.0/3", gw.c_str(), "pool.ntp.org");  // zuerst der Router
+  configTime(TZ_LOCAL, gw.c_str(), "pool.ntp.org");  // zuerst der Router
 }
 
 void loop() {

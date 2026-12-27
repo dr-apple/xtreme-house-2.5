@@ -7,7 +7,7 @@
 Eigene Firmware für den Shelly 2.5 (ESP8266): zwei Relais oder ein Rollladen, zwei Eingänge, Leistungsmessung und automatische Einmessung.
 Weboberfläche, Update und Sicherung stammen aus [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) und sehen aus wie bei allen xtreme-house-Modulen.
 
-> **Stand 0.1.11.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
+> **Stand 0.1.12.** Relais, Eingänge, Upload, Neustart und Home Assistant sind am Gerät geprüft, das Schalten auch an 230 V. Leistungsmessung, Schutz und Einmessung sind bisher nur mit simulierter Last und simuliertem Motor geprüft, ein Lauf mit echter Last und echtem Rollladenmotor steht noch aus. Alle Testfälle: [Testmatrix](docs/testmatrix.md).
 
 ## Funktionen
 
@@ -76,7 +76,7 @@ Zeitplan:
 
 **Update-Prüfung vor 0.1.6:** GitHub hat am 26.12.2026 das Zertifikat gewechselt. Ältere Versionen melden beim Prüfen seitdem `http -1`. Dann einmal die neue Firmware-Datei unter *Einstellungen → Firmware* hochladen oder das Update in Home Assistant installieren.
 
-**WLAN nicht wiedergefunden:** Findet das Modul 10 Minuten lang nicht ins WLAN zurück, startet es von selbst neu, aber nur solange kein Ausgang eingeschaltet ist. Ist jemand mit dem Setup-Netz verbunden, wartet es (ab 0.1.11).
+**WLAN nicht wiedergefunden:** Findet das Modul 10 Minuten lang nicht ins WLAN zurück, startet es von selbst neu, aber nur solange kein Ausgang eingeschaltet ist. Ist jemand mit dem Setup-Netz verbunden, wartet es (ab 0.1.11). Uhrzeit und Zeitplan laufen über den Neustart weiter (ab 0.1.12). In 0.1.11 stand der Zeitplan danach still, bis wieder WLAN da war.
 
 **Neustart bei der Update-Prüfung vor 0.1.11:** Mehrere gleichzeitige Zugriffe auf die Weboberfläche während der Prüfung konnten das Modul neu starten. Ab 0.1.11 behoben.
 
