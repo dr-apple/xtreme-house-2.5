@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.10.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.11.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -75,6 +75,10 @@ Schedule:
 **Reset Wi-Fi:** switch the power off and on five times in a row (less than 10 s each). Only the Wi-Fi credentials are deleted.
 
 **Update check before 0.1.6:** GitHub changed its certificate on 26 December 2026. Older versions report `http -1` since then. Upload the new firmware file once under *Settings → Firmware*, or install the update in Home Assistant.
+
+**Wi-Fi not found again:** if the module has not found its way back to the Wi-Fi for 10 minutes, it restarts by itself, but only while no output is on. It waits while someone is connected to the setup network (from 0.1.11).
+
+**Restart during the update check before 0.1.11:** several simultaneous requests to the web interface during the check could restart the module. Fixed from 0.1.11.
 
 ## Calibrating the blind
 

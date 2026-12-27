@@ -35,13 +35,16 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.10"
+#define FW_VERSION "0.1.11"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
+// Größerer Stapel für die Verschlüsselung, weil der Hardware-Timer für die Eingänge sie unterbricht
+#define UPD_TLS_STACK 7200
 #include <github_update.h>
 #include <web_update.h>
 #include <device_ip.h>
 #include <device_button.h>
+#include <wifi_rescue.h>
 #include <wifi_scan.h>
 #include <week_plan.h>
 #include <Ticker.h>
@@ -857,7 +860,6 @@ static void evalSamples() {
 
 // Die Verschlüsselung der Update-Prüfung rechnet bis zu 0,7 s ohne Pause, solange liest ein Hardware-Timer
 static volatile bool isrOn = false;
-static uint32_t *tlsBig = nullptr;
 static void IRAM_ATTR scanIsr() {
   const uint32_t now = millis();
   addSample(readInputs(now), now);
@@ -872,7 +874,6 @@ static void isrStop() {
   timer1_disable();
   timer1_detachInterrupt();
   isrOn = false;
-  if (!stack_thunk_get_refcnt()) tlsBig = nullptr;
 }
 
 static void scanInputs() {
@@ -884,18 +885,6 @@ static void scanInputs() {
     addSample(readInputs(now), now);
   }
   evalSamples();
-}
-
-// Größerer Stapel für die Verschlüsselung, weil der Timer sie unterbricht (siehe 16-Kanal-Eingang)
-static const uint32_t TLS_STACK = 7200;
-static void growTlsStack() {
-  if (stack_thunk_ptr == tlsBig) return;
-  uint32_t *p = (uint32_t *)malloc(TLS_STACK);
-  if (!p) return;
-  for (uint32_t i = 0; i < TLS_STACK / 4; i++) p[i] = 0xdeadbeef;
-  free(stack_thunk_ptr);
-  stack_thunk_ptr = tlsBig = p;
-  stack_thunk_top = p + TLS_STACK / 4 - 1;
 }
 
 // fn auf einem anderen Stapel ausführen
@@ -950,7 +939,6 @@ static bool whileWaiting() {
       if (isrOn) callOnStack(evalWhileChecking, ((uint32_t)stack_thunk_save - 32) & ~15UL);
       return true;
     }
-    growTlsStack();
   }
   if (!isrOn) {
     checkInputAt = lastInputAt;
@@ -1753,6 +1741,9 @@ void loop() {
   }
   // Die Prüfung blockiert loop() einige Sekunden: nicht während einer Fahrt, eines Impulses oder kurz nach einem Druck
   if (!cover.moving() && !cover.calibrating() && !timedUntil[0] && !timedUntil[1] && now - lastInputAt > 10000) updateTick();
+  // Kein Weg zurück ins WLAN: neu starten, aber nur solange nichts eingeschaltet ist
+  const bool quiet = !digitalRead(PIN_RELAY[0]) && !digitalRead(PIN_RELAY[1]) && !cover.moving() && !cover.calibrating() && now - lastInputAt > 10000;
+  if (!restartPending && xhWifiRescue(net.ssid1[0] || net.ssid2[0], quiet)) scheduleRestart();
   if (restartPending && (int32_t)(millis() - restartAt) >= 0) {
     if (coverMode()) cover.stop(millis());  // laufende Fahrt beenden, die erreichte Position bleibt erhalten
     logDirty = true;
