@@ -11,6 +11,7 @@
 #include <time.h>
 #include <ESP8266WiFi.h>
 #include <ESP8266mDNS.h>
+#include <host_name.h>
 #include <Updater.h>
 #include <ESPAsyncTCP.h>
 #include <ESPAsyncWebServer.h>
@@ -35,7 +36,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.12"
+#define FW_VERSION "0.1.13"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 // Größerer Stapel für die Verschlüsselung, weil der Hardware-Timer für die Eingänge sie unterbricht
@@ -1646,11 +1647,9 @@ void setup() {
   keys.init(readInputs(millis()));
   schedule_recurrent_function_us(whileWaiting, 10000);
 
-  String host = gBase;
-  host.replace("_", "-");
   WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
-  WiFi.hostname(host.c_str());
+  xhHostBegin(cfg.gname, gBase.c_str());
   WiFi.setAutoReconnect(true);
   WiFi.setSleepMode(WIFI_NONE_SLEEP);
   setupWifi();
@@ -1663,8 +1662,6 @@ void setup() {
   mqtt.setBufferSize(1100);
   mqtt.setSocketTimeout(4);
   mqtt.setCallback(onMessage);
-  MDNS.begin(host.c_str());
-  MDNS.addService("http", "tcp", 80);
   setupWeb();
 }
 
@@ -1705,7 +1702,7 @@ void loop() {
   wifiTick();
   xhWifiScanTick(wifiJoin.state != WifiJoin::SCAN);
   timeTick();
-  MDNS.update();
+  xhHostTick(cfg.gname, gBase.c_str());
   mqttTick();
   mqtt.loop();
   bootDone();

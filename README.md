@@ -7,7 +7,7 @@
 Custom firmware for the Shelly 2.5 (ESP8266): two relays or one blind, two inputs, power metering and automatic calibration.
 Web interface, updates and backup come from [xtreme-house-core](https://github.com/dr-apple/xtreme-house-core) and look the same on every xtreme house module.
 
-> **Status 0.1.12.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
+> **Status 0.1.13.** Relays, inputs, uploads, restart and Home Assistant were checked on the device, switching also on 230 V. Metering, protection and calibration were only checked with a simulated load and motor so far, a run with a real load and a real blind motor is still pending. All test cases: [test matrix](docs/testmatrix.md) (German).
 
 ## Features
 
@@ -22,6 +22,7 @@ Web interface, updates and backup come from [xtreme-house-core](https://github.c
 - Position, relay state and energy counter survive restarts and power failures
 - MQTT discovery, the room is passed on as the area
 - Web interface in German and English, light and dark, optional password
+- Reachable in the network by its device name, e.g. `http://kitchen-light.local`, without a name at `http://xh25-<id>.local` (from 0.1.13)
 - Settings backup with encrypted credentials
 
 ## Installation
