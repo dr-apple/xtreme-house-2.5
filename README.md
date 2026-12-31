@@ -102,8 +102,9 @@ In blind mode both relays are never on at the same time. When reversing, the dev
 | Tap and hold (default) | moves fully, the next press stops | moves until released |
 | Tap only | moves fully, the next press stops | same as tap |
 | Hold only | moves only while pressed | moves until released |
+| Tap and hold, double to HA (from 0.1.14) | moves fully, the next press stops | moves until released |
 
-Except with *Hold only*, double moves to 50 % and triple changes by 10 %.
+With the first two, double moves to 50 % and triple changes by 10 %. With *double to HA* these gestures do not move the blind, they arrive as events in Home Assistant and are free for your own automations, e.g. for a light. Tap and hold keep working without Home Assistant. *Hold only* has no gestures.
 
 **With 2 relays** the type can be chosen for each input:
 
@@ -162,7 +163,7 @@ The device appears through MQTT discovery. It behaves like a relay module and an
 | `xh25_<id>/cal/set`, `…/calstop/set` | Start and cancel calibration |
 | `xh25_<id>/meas/state` | Measurements as JSON, see below |
 | `xh25_<id>/swap/set`, `…/swap_in/set` | Swap motor direction or buttons, `ON`/`OFF` |
-| `xh25_<id>/cover_keys/set` | `Tippen und halten` (tap and hold), `Nur tippen` (tap only), `Nur halten` (hold only) |
+| `xh25_<id>/cover_keys/set` | `Tippen und halten` (tap and hold), `Nur tippen` (tap only), `Nur halten` (hold only), `Tippen und halten, doppelt an HA` (tap and hold, double to HA) |
 | `xh25_<id>/plan/state`, `…/plan/set` | Schedule as JSON, see `week_plan.h` in xtreme-house-core |
 | `xh25_<id>/plan_on/set` | Timer `ON`/`OFF` |
 | `xh25_<id>/plan_next/state` | Next switching as text (German) |

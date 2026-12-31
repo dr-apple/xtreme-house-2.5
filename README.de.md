@@ -102,8 +102,9 @@ Beide Relais sind im Rollladenbetrieb nie gleichzeitig an. Beim Richtungswechsel
 | Tippen und halten (Vorgabe) | fährt ganz, der nächste Druck stoppt | fährt bis zum Loslassen |
 | Nur tippen | fährt ganz, der nächste Druck stoppt | wie tippen |
 | Nur halten | fährt nur, solange gedrückt ist | fährt bis zum Loslassen |
+| Tippen und halten, doppelt an HA (ab 0.1.14) | fährt ganz, der nächste Druck stoppt | fährt bis zum Loslassen |
 
-Außer bei *Nur halten* fährt doppelt auf 50 % und dreifach ändert um 10 %.
+Bei den ersten beiden fährt doppelt auf 50 % und dreifach ändert um 10 %. Mit *doppelt an HA* fahren diese Gesten nicht, sie kommen als Ereignis in Home Assistant an und sind frei für eigene Automationen, z. B. für ein Licht. Tippen und halten funktionieren weiter ohne Home Assistant. *Nur halten* kennt keine Gesten.
 
 **Bei 2 Relais** ist die Art je Eingang wählbar:
 
@@ -162,7 +163,7 @@ Das Gerät erscheint über MQTT-Discovery. Es verhält sich wie ein Relais- und 
 | `xh25_<id>/cal/set`, `…/calstop/set` | Einmessung starten und abbrechen |
 | `xh25_<id>/meas/state` | Messwerte als JSON, siehe unten |
 | `xh25_<id>/swap/set`, `…/swap_in/set` | Drehrichtung bzw. Taster tauschen, `ON`/`OFF` |
-| `xh25_<id>/cover_keys/set` | `Tippen und halten`, `Nur tippen`, `Nur halten` |
+| `xh25_<id>/cover_keys/set` | `Tippen und halten`, `Nur tippen`, `Nur halten`, `Tippen und halten, doppelt an HA` |
 | `xh25_<id>/plan/state`, `…/plan/set` | Zeitplan als JSON, siehe `week_plan.h` in xtreme-house-core |
 | `xh25_<id>/plan_on/set` | Zeitschaltuhr `ON`/`OFF` |
 | `xh25_<id>/plan_next/state` | Nächste Schaltung als Text |

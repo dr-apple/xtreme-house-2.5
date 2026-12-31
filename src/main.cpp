@@ -36,7 +36,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.13"
+#define FW_VERSION "0.1.14"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 // Größerer Stapel für die Verschlüsselung, weil der Hardware-Timer für die Eingänge sie unterbricht
@@ -83,7 +83,7 @@ static const uint8_t G_ROLLLADEN = 6, G_FREI = 7, G_VENTIL = 9, G_SUMMER = 13, G
 enum : uint8_t { TYPE_AUS = 0, TYPE_SCHALTER = 1, TYPE_ROLLLADEN = 2 };
 // Eingänge wie beim 16-Kanal-Eingang: 2 = Rollladen mit 2 Tastern, 3 = Taster, 4 = Taster mehrfach, 5 = Rollladen mit 1 Taster
 enum : uint8_t { IN_AUS = 0, IN_SCHALTER = 1, IN_ROLL2 = 2, IN_TASTER = 3, IN_MEHR = 4, IN_ROLL1 = 5 };
-enum : uint8_t { CK_BEIDES = 0, CK_TIPPEN = 1, CK_HALTEN = 2 };
+enum : uint8_t { CK_BEIDES = 0, CK_TIPPEN = 1, CK_HALTEN = 2, CK_HA = 3 };
 enum : uint8_t { PON_AUS = 0, PON_EIN = 1, PON_LETZTER = 2 };
 
 // ---------------------------------------------------------------- Einstellungen (EEPROM)
@@ -218,7 +218,7 @@ static void sanitize(Settings &s) {
   s.tClose = clampU(s.tClose, 1000, LZ_MAX_MS);
   s.swap = s.swap ? 1 : 0;
   s.inSwap = s.inSwap == 1 ? 1 : 0;
-  if (s.coverKeys > CK_HALTEN) s.coverKeys = CK_BEIDES;
+  if (s.coverKeys > CK_HA) s.coverKeys = CK_BEIDES;
   s.calibrated = s.calibrated ? 1 : 0;
   s.longRelease = s.longRelease ? 1 : 0;
   if (s.powerOn > PON_LETZTER) s.powerOn = PON_LETZTER;
@@ -749,6 +749,8 @@ static void onGesture(uint8_t i, const char *ev) {
     // Gleiche Bedienung wie in der xtreme-house-Integration: doppelt halb, dreifach 10-%-Schritt, lang fahren
     if (!strcmp(ev, "single")) {
       coverGo(i == 0 ? 100 : 0);
+    } else if (cfg.coverKeys == CK_HA && strcmp(ev, "long")) {
+      queueEvent(i, ev);  // doppelt und dreifach bleiben frei für Home Assistant
     } else if (!strcmp(ev, "double")) {
       coverGo(50);
     } else if (!strcmp(ev, "triple") && cover.pos >= 0) {
@@ -1025,7 +1027,7 @@ static void publishEvents() {
 }
 
 static const char *PON_TEXT[] = {"Aus", "Ein", "Letzter Zustand"};
-static const char *CK_TEXT[] = {"Tippen und halten", "Nur tippen", "Nur halten"};
+static const char *CK_TEXT[] = {"Tippen und halten", "Nur tippen", "Nur halten", "Tippen und halten, doppelt an HA"};
 static const char *IN_TEXT[] = {"Aus", "Schalter", "Rollladen 2 Taster", "Taster", "Taster mehrfach", "Rollladen 1 Taster"};
 
 static void publishSettings() {
@@ -1178,7 +1180,7 @@ static void discCover() {
   ent("sensor", uid + "_cal_state", w, "\"name\":\"Einmessung\",\"icon\":\"mdi:ruler\",\"entity_category\":\"diagnostic\",\"state_topic\":\"" + gBase + "/cal/state\"", devOf(0));
   ent("switch", uid + "_swap", w, "\"name\":\"Richtung tauschen\",\"icon\":\"mdi:swap-vertical\",\"entity_category\":\"config\"," + topics(gBase + "/swap"), devOf(0));
   ent("switch", uid + "_swap_in", w, "\"name\":\"Taster tauschen\",\"icon\":\"mdi:swap-horizontal\",\"entity_category\":\"config\"," + topics(gBase + "/swap_in"), devOf(0));
-  ent("select", uid + "_keys", w, "\"name\":\"Taster Bedienung\",\"icon\":\"mdi:gesture-tap-hold\",\"entity_category\":\"config\",\"options\":[\"Tippen und halten\",\"Nur tippen\",\"Nur halten\"]," + topics(gBase + "/cover_keys"), devOf(0));
+  ent("select", uid + "_keys", w, "\"name\":\"Taster Bedienung\",\"icon\":\"mdi:gesture-tap-hold\",\"entity_category\":\"config\",\"options\":[\"Tippen und halten\",\"Nur tippen\",\"Nur halten\",\"Tippen und halten, doppelt an HA\"]," + topics(gBase + "/cover_keys"), devOf(0));
 }
 
 static void discMain() {
@@ -1486,7 +1488,7 @@ static void onMessage(char *topic, byte *payload, unsigned int len) {
   else if (r == "swap") exec({OP_SWAP, 0, p == "ON"});
   else if (r == "swap_in") exec({OP_SWAPIN, 0, p == "ON"});
   else if (r == "cover_keys") {
-    const int k = indexOf(CK_TEXT, 3, p);
+    const int k = indexOf(CK_TEXT, 4, p);
     if (k >= 0) exec({OP_COVERKEYS, 0, k});
   } else if (r == "mode") {
     if (p == "Rollladen" || p == "2 Relais") exec({OP_MODE, 0, p == "Rollladen"});
