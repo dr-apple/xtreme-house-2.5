@@ -2,7 +2,7 @@
 
 190 Testfälle: Relais, Rollladen, Eingänge, Schutz, System, Home Assistant und Zeitschaltuhr.
 
-**Stand 31.12.2026:** Alle 158 simulierbaren Fälle bestanden. 46 Fälle sind auch mit echten Tasten geprüft, 9 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 31.12.2026:** Alle 158 simulierbaren Fälle bestanden. 47 Fälle sind auch mit echten Tasten geprüft, 8 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -10,7 +10,7 @@
 - D25 bis D28 sind mit 0.1.4 geprüft, D20 bis D24 mit 0.1.3, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
 - Teil H (Zeitschaltuhr) ist am 26.12.2026 mit 0.1.9 geprüft
 - Teil I (Ventile) ist am 26.12.2026 mit 0.1.10 geprüft
-- C66 ist am 31.12.2026 mit 0.1.14 über die Testeingabe an einem verbauten Rollladen geprüft. C33, C34, C42 bis C44, C56, C61, C62 und C65 sind am 30.12.2026 mit 0.1.13 auch mit echten Tasten geprüft
+- C66 ist am 31.12.2026 mit 0.1.14 an einem verbauten Rollladen geprüft, dreifach nur über die Testeingabe. C33, C34, C42 bis C44, C56, C61, C62 und C65 sind am 30.12.2026 mit 0.1.13 auch mit echten Tasten geprüft
 - C61 bis C65 sind am 26.12.2026 mit 0.1.8 geprüft, C56 bis C60 mit 0.1.7
 - C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
@@ -141,7 +141,7 @@
 | C63 | Bedienung „Nur halten“, auch getauscht | Fährt sofort und nur bis zum Loslassen, die zweite Taste stoppt | OK | offen |
 | C64 | Bedienung bei gedrückter Taste umstellen | Stoppt, nichts fährt von selbst los | OK | offen |
 | C65 | Bedienung aus Home Assistant und nach Neustart | Übernommen und erhalten | OK | OK |
-| C66 | Bedienung „Tippen und halten, doppelt an HA“ | Doppelt und dreifach fahren nicht und kommen als Ereignis in Home Assistant an | OK | offen |
+| C66 | Bedienung „Tippen und halten, doppelt an HA“ | Doppelt und dreifach fahren nicht und kommen als Ereignis in Home Assistant an | OK | OK |
 
 Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis C40 und C54 gelten deshalb nur bis 0.1.6.
 
