@@ -1,8 +1,8 @@
 # Testmatrix xtreme house 2.5
 
-189 Testfälle: Relais, Rollladen, Eingänge, Schutz, System, Home Assistant und Zeitschaltuhr.
+190 Testfälle: Relais, Rollladen, Eingänge, Schutz, System, Home Assistant und Zeitschaltuhr.
 
-**Stand 24.12.2026:** Alle 157 simulierbaren Fälle bestanden. 37 Fälle sind auch mit echten Tasten geprüft, 17 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
+**Stand 31.12.2026:** Alle 158 simulierbaren Fälle bestanden. 46 Fälle sind auch mit echten Tasten geprüft, 9 folgen noch, dazu 10 Fälle, die sich nur am Gerät prüfen lassen. 7 Fälle brauchen beide Tasten gleichzeitig (Eintrag „verriegelt“). Der angeschlossene Doppeltaster ist mechanisch verriegelt, diese Fälle bleiben deshalb bei der Simulation.
 
 - Getestet am Shelly 2.5 an 230 V ohne angeschlossene Last, mit Integration 0.1.44 und Home Assistant 2026.12. F01 bis F10 und F15 auch mit 0.1.45
 - Tastendrücke kamen über die Testeingabe der Firmware (`/api/input`). Sie durchlaufen dieselbe Entprellung und Gestenerkennung wie echte Tasten
@@ -10,6 +10,7 @@
 - D25 bis D28 sind mit 0.1.4 geprüft, D20 bis D24 mit 0.1.3, der Kalender zusätzlich am Rechner für alle Tage von 2024 bis 2099.
 - Teil H (Zeitschaltuhr) ist am 26.12.2026 mit 0.1.9 geprüft
 - Teil I (Ventile) ist am 26.12.2026 mit 0.1.10 geprüft
+- C66 ist am 31.12.2026 mit 0.1.14 über die Testeingabe an einem verbauten Rollladen geprüft. C33, C34, C42 bis C44, C56, C61, C62 und C65 sind am 30.12.2026 mit 0.1.13 auch mit echten Tasten geprüft
 - C61 bis C65 sind am 26.12.2026 mit 0.1.8 geprüft, C56 bis C60 mit 0.1.7
 - C55 ist mit 0.1.2 geprüft. C35, C54 und die Uploads (E14 bis E17) sind mit der veröffentlichten 0.1.1 geprüft, D, E03 bis E13 und F01 bis F11 mit dem Testbau von 0.1.1, A, B, E01, E02 und die übrigen Eingangstests mit 0.1.0
 
@@ -107,8 +108,8 @@
 | C30 | Rollladen, doppel an 1 und an 2 | 50 % | OK | OK |
 | C31 | Rollladen, dreifach bei 50 % und bei 30 % | Je 40 % | OK | OK |
 | C32 | Rollladen, gekoppelt | Keine Geste an Home Assistant | OK | OK |
-| C33 | Rollladen, lang 1 | Fährt auf bis zum Loslassen | OK | offen |
-| C34 | Rollladen, lang 2 | Fährt zu bis zum Loslassen | OK | offen |
+| C33 | Rollladen, lang 1 | Fährt auf bis zum Loslassen | OK | OK |
+| C34 | Rollladen, lang 2 | Fährt zu bis zum Loslassen | OK | OK |
 | C35 | Rollladen fährt, beide mehrfach-Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
 | C36 | 1 Taster, einzel zweimal | Fährt auf, dann Stopp | OK | offen |
 | C37 | 1 Taster, einzel bei 100 % | Fährt ganz zu | OK | offen |
@@ -116,9 +117,9 @@
 | C39 | 1 Taster, doppel, dann dreifach | 50 %, dann 40 % | OK | offen |
 | C40 | 1 Taster, lang | Fährt bis zum Loslassen | OK | offen |
 | C41 | Rollladen 2 Taster einstellen | Eingang 2 gehört zum Paar | OK | – |
-| C42 | 2 Taster: Auf, dann Zu | Fährt auf, dann Stopp | OK | offen |
-| C43 | 2 Taster: Zu | Fährt ganz zu | OK | offen |
-| C44 | 2 Taster: doppel auf, lang zu | 50 %, dann zu bis zum Loslassen | OK | offen |
+| C42 | 2 Taster: Auf, dann Zu | Fährt auf, dann Stopp | OK | OK |
+| C43 | 2 Taster: Zu | Fährt ganz zu | OK | OK |
+| C44 | 2 Taster: doppel auf, lang zu | 50 %, dann zu bis zum Loslassen | OK | OK |
 | C45 | Rollladen steht, beide Taster zusammen | Nichts fährt | OK | verriegelt |
 | C46 | Nicht gekoppelt, alle 8 Gesten | Alle an Home Assistant, kein Relais | OK | OK |
 | C47 | Nicht gekoppelt, Kombi | Eine Kombi-Meldung | OK | verriegelt |
@@ -130,16 +131,17 @@
 | C53 | Kopplung und Eingangsart aus Home Assistant | Übernommen, ungültige Werte abgelehnt | OK | – |
 | C54 | Rollladen fährt, beide einfachen Taster zusammen | Stoppt und bleibt stehen | OK | verriegelt |
 | C55 | 2 Relais, Taster mehrfach gekoppelt, lang mit Dimmen in Home Assistant | Lampe dimmt bis zum Loslassen, Relais bleibt | OK | OK |
-| C56 | Rollladen 0.1.7: Eingänge | Fest Öffnen und Schließen, keine Eingangsart mehr | OK | offen |
+| C56 | Rollladen 0.1.7: Eingänge | Fest Öffnen und Schließen, keine Eingangsart mehr | OK | OK |
 | C57 | Rollladen, Taster tauschen (Web und Home Assistant) | Eingang 1 schließt, Eingang 2 öffnet, Drehrichtung bleibt | OK | offen |
 | C58 | Taster tauschen während der Fahrt oder bei gedrückter Taste | Stoppt, nichts fährt von selbst los | OK | offen |
 | C59 | Tausch nach Neustart und Update von 0.1.6 | Bleibt erhalten, nach dem Update „normal“ | OK | offen |
 | C60 | Von Rollladen auf 2 Relais und zurück | Eingangsarten für 2 Relais bleiben erhalten | OK | offen |
-| C61 | Bedienung „Tippen und halten“ | Tippen fährt ganz, halten bis zum Loslassen | OK | offen |
-| C62 | Bedienung „Nur tippen“ | Auch ein langer Druck fährt weiter, der nächste stoppt, doppelt 50 % | OK | offen |
+| C61 | Bedienung „Tippen und halten“ | Tippen fährt ganz, halten bis zum Loslassen | OK | OK |
+| C62 | Bedienung „Nur tippen“ | Auch ein langer Druck fährt weiter, der nächste stoppt, doppelt 50 % | OK | OK |
 | C63 | Bedienung „Nur halten“, auch getauscht | Fährt sofort und nur bis zum Loslassen, die zweite Taste stoppt | OK | offen |
 | C64 | Bedienung bei gedrückter Taste umstellen | Stoppt, nichts fährt von selbst los | OK | offen |
-| C65 | Bedienung aus Home Assistant und nach Neustart | Übernommen und erhalten | OK | offen |
+| C65 | Bedienung aus Home Assistant und nach Neustart | Übernommen und erhalten | OK | OK |
+| C66 | Bedienung „Tippen und halten, doppelt an HA“ | Doppelt und dreifach fahren nicht und kommen als Ereignis in Home Assistant an | OK | offen |
 
 Seit 0.1.7 sind die Taster im Rollladenbetrieb vorgegeben. C22 bis C27, C36 bis C40 und C54 gelten deshalb nur bis 0.1.6.
 
