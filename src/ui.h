@@ -214,7 +214,7 @@ function devEinstAfter(){
     ["kbody","gbody","nbody"].forEach(function(i){if($(i))$(i).innerHTML='<div class="banner">'+esc(t("offline"))+'</div>';});
   });
 }
-var ROOMS=["Wohnzimmer","Schlafzimmer","Küche","Esszimmer","Bad","Gäste-WC","Flur","Büro","Labor","Kinderzimmer","Keller","Garage","Hauswirtschaftsraum","Dachboden","Garten","Terrasse"];
+var ROOMS=["Wohnzimmer","Schlafzimmer","Küche","Esszimmer","Bad","Gäste-WC","Flur","Treppenhaus","Büro","Labor","Kinderzimmer","Keller","Garage","Hauswirtschaftsraum","Dachboden","Garten","Terrasse"];
 function roomField(cur,own,key,i){
   var isOwn=own||(cur&&ROOMS.indexOf(cur)<0),at=' data-k="'+key+'" data-i="'+i+'"';
   return '<div><label>'+t(key==="groom"?"mroom":"raum")+'</label><select data-room="1"'+at+'><option value="">'+esc(t("raumKeiner"))+'</option>'+

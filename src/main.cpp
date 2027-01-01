@@ -36,7 +36,7 @@
 #define MQTT_PASS ""
 #endif
 
-#define FW_VERSION "0.1.14"
+#define FW_VERSION "0.1.15"
 #define UPD_REPO "dr-apple/xtreme-house-2.5"
 #define FW_USER_AGENT "xh25-firmware"
 // Größerer Stapel für die Verschlüsselung, weil der Hardware-Timer für die Eingänge sie unterbricht
